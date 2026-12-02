@@ -99,7 +99,7 @@ export function HomePage() {
           {path.tiles.map((tile) => (
             <li key={tile.group.id}>
               <KanaTile
-                kana={tile.glyph}
+                kana={tile.short}
                 variant={tile.state}
                 fill={tile.fill}
                 label={tileLabel(tile)}

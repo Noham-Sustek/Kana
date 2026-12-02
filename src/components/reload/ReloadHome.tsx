@@ -196,6 +196,7 @@ export function ReloadHome({ home, script, onScriptChange, cta, freeLine, remind
           <ul className="rl-stagger mt-1.5 flex gap-[3px]">
             {path.tiles.map((tile) => {
               const size = tile.group.kanaIds.length
+              const short = tile.short
               const label =
                 tile.state === 'done'
                   ? `Ligne ${tile.glyph}, acquise`
@@ -217,7 +218,9 @@ export function ReloadHome({ home, script, onScriptChange, cta, freeLine, remind
                   {tile.state === 'current' && (
                     <span aria-hidden="true" className="absolute inset-x-0 bottom-0 bg-[#5ce1ff]/70" style={{ height: `${tile.fill * 100}%` }} />
                   )}
-                  <span className="relative skew-x-[10deg] font-jp text-[17px]">{tile.glyph}</span>
+                  <span className={`relative skew-x-[10deg] font-jp ${short.length > 1 ? 'text-[14px] tracking-[-0.06em]' : 'text-[17px]'}`}>
+                    {short}
+                  </span>
                 </li>
               )
             })}

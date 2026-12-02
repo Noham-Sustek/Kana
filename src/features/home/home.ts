@@ -52,6 +52,8 @@ export function streakView(
 export interface PathTile {
   group: KanaGroup
   glyph: string
+  /** Ce qu'affiche la case : le premier kana seul quand la ligne en a plusieurs rangées (わ・ん). */
+  short: string
   state: 'done' | 'current' | 'locked'
   /** Part des kana de la ligne acquis (case en cours). */
   fill: number
@@ -88,11 +90,12 @@ export function pathView(
     return {
       group,
       glyph: groupGlyph(group),
+      short: groupGlyph(group).split('・')[0]!,
       state: acquired === group.kanaIds.length ? 'done' : 'current',
       fill: acquired / group.kanaIds.length,
     }
   })
-  if (next) tiles.push({ group: next, glyph: groupGlyph(next), state: 'locked', fill: 0 })
+  if (next) tiles.push({ group: next, glyph: groupGlyph(next), short: groupGlyph(next).split('・')[0]!, state: 'locked', fill: 0 })
 
   const doneCount = path.filter((g) => acquiredIn(g) === g.kanaIds.length).length
   const focus = open.find((g) => acquiredIn(g) < g.kanaIds.length)
