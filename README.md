@@ -1,30 +1,49 @@
 # Kana — hiragana & katakana
 
-Application web progressive (PWA) pour apprendre à lire et écrire les **hiragana** et **katakana**.
-Pensée pour le téléphone (Android, Samsung Galaxy S24), elle s'installe sur l'écran d'accueil et
-fonctionne **100 % hors ligne**, **sans compte, sans pub, sans tracking** : tout reste sur l'appareil.
+Application pour apprendre à lire et écrire les **hiragana** et **katakana**.
+Pensée pour le téléphone (Android, Samsung Galaxy S24), elle existe en application Android (APK) et en
+application web à installer (PWA). Elle fonctionne **100 % hors ligne**, **sans compte, sans pub,
+sans tracking** : tout reste sur l'appareil.
 
-**En ligne :** https://noham-sustek.github.io/Kana/
+**En ligne :** https://noham-sustek.github.io/Kana/ · **APK Android :** [release « android »](https://github.com/Noham-Sustek/Kana/releases/tag/android)
 
 ## Fonctionnalités
 
-- **Tableau** des 104 hiragana, 104 katakana et 24 katakana étendus (gojūon, dakuten, handakuten, yōon),
-  vue détaillée, heatmap de réussite en option.
-- **Quiz en 8 stages** : reconnaître (kana → romaji), retrouver (romaji → kana), discerner (8 choix
-  proches), taper au clavier, dessiner le kana au doigt, lire des mots
-  (~1800 : ~1200 en hiragana, ~600 en katakana), dessiner un mot donné en romaji, lire des phrases
-  (hiragana, katakana ou mixtes).
-  - **Mode auto** : répétition espacée par kana et par stage, nouveaux groupes débloqués au fil de la maîtrise.
-  - **Mode manuel** : groupes au choix, listes personnalisées, chrono, réessai.
-- **Écriture guidée** au doigt : animation de l'ordre des traits, calque, puis de mémoire, validation trait
-  par trait (tracés KanjiVG).
-- **Stats** : série de jours consécutifs, taux de réussite, temps moyen de réponse, activité sur 14 jours,
-  kana les plus ratés, heatmap par kana.
-- **Profils** locaux multiples, chacun avec sa progression.
-- **Sauvegarde** : export / import de toute la progression en JSON.
-- Thème clair / sombre / système.
+- **Session du jour** : un parcours guidé en **hiragana**, en **katakana** ou **mixte** (chaque ligne dans les
+  deux écritures). Répétition espacée par kana et par exercice, nouvelles lignes débloquées au fil de la maîtrise.
+- **S'entraîner** :
+  - **Session libre** : l'exercice, les lignes de kana ou vos propres listes, avec chrono et réessai en option ;
+  - **Révision ciblée** : seulement les kana à revoir ;
+  - **Lecture chronométrée** : un roman (銀河鉄道の夜) mot par mot, contre la montre, avec records ;
+  - **Écriture enchaînée** : une ligne à tracer, kana après kana.
+- **9 exercices**, en trois familles :
+  - *Reconnaître* : Quel son ?, Quel kana ?, Faux jumeaux (8 lectures proches), De mémoire (au clavier) ;
+  - *Écrire* : Tracer un kana, Tracer un mot ;
+  - *Lire* : Lire un mot, Lire une phrase, Composer une phrase.
+- **6 500 mots** (5 000 en hiragana, 1 500 en katakana) et des phrases, dont celles du roman et, en option, des
+  répliques de Dragon Ball. La traduction s'affiche une fois la réponse donnée.
+- **Voir les erreurs** : après une saisie fausse, les kana mal lus sont marqués, et eux seuls comptent faux.
+- **Écriture guidée** au doigt : ordre des traits animé, calque, puis de mémoire. Le tracé est vérifié à la fin du
+  kana ou à chaque trait, au choix.
+- **Kana** : la grille des 104 hiragana, 104 katakana et 24 katakana étendus, colorée selon la réussite ou
+  l'écriture, et une fiche par kana (tracé, résultats, kana proches, mots).
+- **Progrès** : série de jours, réussite, temps moyen, activité sur 14 jours, kana acquis et les plus ratés.
+- **Clavier romaji intégré** (AZERTY, QWERTY, QWERTZ), avec des zones de toucher qui s'adaptent à la saisie.
+- **Profils** locaux multiples, **sauvegarde** en JSON (export / import).
+- **Deux styles**, « Papier et encre » et « Wii » (avec sons), en clair, sombre ou selon le système.
 
-## Installer sur un Samsung Galaxy S24 (ou tout Android)
+## Installer sur Android
+
+### Application (APK)
+
+1. Sur le téléphone, télécharger `kana.apk` depuis la
+   [release « android »](https://github.com/Noham-Sustek/Kana/releases/tag/android).
+2. Ouvrir le fichier et autoriser l'installation depuis cette source si Android le demande.
+
+Pour mettre à jour, installer le nouvel APK par-dessus l'ancien : la progression est conservée. L'application n'a
+pas accès au réseau ; sa seule permission est la vibration.
+
+### Depuis Chrome (PWA)
 
 1. Ouvrir **Chrome** et aller sur https://noham-sustek.github.io/Kana/
 2. Attendre que la page soit chargée (le temps que tout soit mis en cache pour le hors ligne).
@@ -35,14 +54,16 @@ fonctionne **100 % hors ligne**, **sans compte, sans pub, sans tracking** : tout
 
 > Avec **Samsung Internet** : menu **≡** → **Ajouter la page à** → **Écran d'accueil**.
 
-Les mises à jour s'installent automatiquement : à la prochaine ouverture avec du réseau, la nouvelle
+La version web se met à jour toute seule : à la prochaine ouverture avec du réseau, la nouvelle
 version est téléchargée et appliquée.
 
-### Changer de téléphone
+### Changer de téléphone, ou passer de la version web à l'APK
+
+Les deux versions ne partagent pas leurs données : il faut passer par une sauvegarde.
 
 **Réglages → Sauvegarde → Exporter** (ou **Partager…** vers Drive, mail, Quick Share) produit un fichier
-`kana-sauvegarde-AAAA-MM-JJ.json`. Sur le nouveau téléphone : **Réglages → Sauvegarde → Importer**
-(remplace toutes les données de l'appareil).
+`kana-sauvegarde-AAAA-MM-JJ.json`. Sur l'autre appareil ou l'autre version : **Réglages → Sauvegarde → Importer**
+(remplace toutes les données présentes).
 
 ## Développement
 
@@ -60,24 +81,45 @@ Scripts de génération (résultats commités, à relancer seulement si besoin) 
 
 ```bash
 npm run strokes    # régénère src/data/strokes.json depuis KanjiVG
-npm run icons      # régénère les icônes de public/ à partir du tracé de あ
+npm run icons      # régénère les icônes (web et Android) à partir du tracé de あ
+npm run words      # régénère src/data/dictWords.json depuis le dictionnaire Jiyomi
+npm run book       # régénère src/data/book.json depuis Aozora Bunko
+```
+
+Application Android (JDK 21 et SDK Android requis) :
+
+```bash
+npm run build:android    # build web, puis copie dans le projet android/
+scripts/build-apk.sh     # APK signé si KANA_KEYSTORE et KANA_KEYSTORE_PASSWORD sont définis, sinon debug
 ```
 
 Stack : React 19, TypeScript, Vite, Tailwind CSS v4, Zustand, Dexie (IndexedDB), React Router
-(HashRouter), vite-plugin-pwa (Workbox). Détails d'architecture et conventions : [CLAUDE.md](CLAUDE.md).
+(HashRouter), vite-plugin-pwa (Workbox), Capacitor 8 (Android).
+Architecture et conventions : [CLAUDE.md](CLAUDE.md). Design system : [docs/design](docs/design/README.md).
 
 ## Déploiement
 
-Chaque push sur `main` lance le workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) :
-tests, build, puis publication sur GitHub Pages.
+Chaque push sur `main` lance deux workflows :
 
-À faire une seule fois sur GitHub : **Settings → Pages → Build and deployment → Source : GitHub Actions**
+- [`deploy.yml`](.github/workflows/deploy.yml) : tests, build, puis publication sur GitHub Pages ;
+- [`android.yml`](.github/workflows/android.yml) : construction de l'APK, publié dans la release « android » s'il est
+  signé (secrets `KANA_KEYSTORE_BASE64` et `KANA_KEYSTORE_PASSWORD`), sinon APK de debug en artefact.
+
+Pour Pages, à faire une seule fois sur GitHub : **Settings → Pages → Build and deployment → Source : GitHub Actions**
 (le dépôt doit être public, ou sur un plan qui autorise Pages en privé). Le site est ensuite servi sur
 `https://<utilisateur>.github.io/Kana/`. Les chemins sont relatifs et le routage passe par le hash
 (`#/learn`…) : aucune configuration serveur n'est nécessaire, n'importe quel hébergeur statique convient.
 
 ## Crédits
 
-Tracés et ordre des traits : [KanjiVG](https://kanjivg.tagaini.net), © Ulrich Apel et contributeurs,
-licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Les données dérivées
-(`src/data/strokes.json`, icônes) sont distribuées sous la même licence.
+- **Tracés et ordre des traits** : [KanjiVG](https://kanjivg.tagaini.net), © Ulrich Apel et contributeurs,
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Les tracés dérivés (`src/data/strokes.json`) sont
+  distribués sous la même licence.
+- **Mots** : en partie du dictionnaire [Jiyomi](https://jiyomi.app), construit sur
+  [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) © EDRDG, sens français © Jiyomi,
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La liste dérivée (`src/data/dictWords.json`) est
+  distribuée sous la même licence.
+- **Roman** : 銀河鉄道の夜 de Kenji Miyazawa (domaine public), texte
+  d'[Aozora Bunko](https://www.aozora.gr.jp/cards/000081/card456.html). Traduction française faite pour l'application.
+- **Polices** : Klee One, Newsreader, Figtree et M PLUS Rounded 1c, sous licence SIL OFL 1.1
+  (textes dans [`public/licenses`](public/licenses)).
