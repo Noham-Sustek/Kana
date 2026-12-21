@@ -8,6 +8,8 @@ export type UiStyle = 'papier' | 'wii'
 export type KeyboardMode = 'app' | 'system'
 /** Disposition du clavier intégré ; `auto` = d'après la langue du système. */
 export type KeyboardLayoutSetting = 'auto' | 'azerty' | 'qwerty' | 'qwertz'
+/** Tracé de mémoire et dessin du quiz : vérifié à chaque trait, ou une fois tous les traits posés. */
+export type StrokeCheck = 'stroke' | 'char'
 
 interface SettingsState {
   theme: Theme
@@ -18,6 +20,7 @@ interface SettingsState {
   sounds: boolean
   keyboard: KeyboardMode
   keyboardLayout: KeyboardLayoutSetting
+  strokeCheck: StrokeCheck
   /** Dernier export de la sauvegarde (rappel sur l'Accueil). */
   lastBackupAt: number | null
   /** Rappel de sauvegarde masqué à cette date. */
@@ -30,6 +33,7 @@ interface SettingsState {
   setSounds: (sounds: boolean) => void
   setKeyboard: (keyboard: KeyboardMode) => void
   setKeyboardLayout: (keyboardLayout: KeyboardLayoutSetting) => void
+  setStrokeCheck: (strokeCheck: StrokeCheck) => void
   markBackedUp: (at: number) => void
   dismissBackupReminder: (at: number) => void
   setOnboarded: () => void
@@ -47,6 +51,7 @@ export const useSettingsStore = create<SettingsState>()(
       sounds: true,
       keyboard: 'app',
       keyboardLayout: 'auto',
+      strokeCheck: 'char',
       lastBackupAt: null,
       backupReminderDismissedAt: null,
       onboarded: false,
@@ -56,6 +61,7 @@ export const useSettingsStore = create<SettingsState>()(
       setSounds: (sounds) => set({ sounds }),
       setKeyboard: (keyboard) => set({ keyboard }),
       setKeyboardLayout: (keyboardLayout) => set({ keyboardLayout }),
+      setStrokeCheck: (strokeCheck) => set({ strokeCheck }),
       markBackedUp: (at) => set({ lastBackupAt: at }),
       dismissBackupReminder: (at) => set({ backupReminderDismissedAt: at }),
       setOnboarded: () => set({ onboarded: true }),
@@ -65,6 +71,11 @@ export const useSettingsStore = create<SettingsState>()(
       version: 2,
       // Réglages déjà enregistrés = application déjà utilisée : pas d'accueil du premier lancement.
       migrate: (state, version) => (version < 2 ? { ...(state as object), onboarded: true } : state) as SettingsState,
+      // Style inconnu (réglage ou sauvegarde venus de la branche ui-reload) : retour au style par défaut.
+      merge: (persisted, current) => {
+        const merged = { ...current, ...(persisted as Partial<SettingsState> | undefined) }
+        return merged.ui === 'papier' || merged.ui === 'wii' ? merged : { ...merged, ui: current.ui }
+      },
     },
   ),
 )
