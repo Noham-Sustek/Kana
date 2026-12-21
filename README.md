@@ -7,6 +7,11 @@ sans tracking** : tout reste sur l'appareil.
 
 **En ligne :** https://noham-sustek.github.io/Kana/ · **APK Android :** [release « android »](https://github.com/Noham-Sustek/Kana/releases/tag/android)
 
+> **Branche `ui-reload`** : la même application que `main`, avec en plus le style **Reload**, choisi par défaut. Le
+> site en ligne et la release « android » viennent de `main`. L'APK de cette branche se télécharge dans les
+> artefacts du workflow [APK Android](https://github.com/Noham-Sustek/Kana/actions/workflows/android.yml?query=branch%3Aui-reload)
+> (connexion à GitHub nécessaire).
+
 ## Fonctionnalités
 
 - **Session du jour** : un parcours guidé en **hiragana**, en **katakana** ou **mixte** (chaque ligne dans les
@@ -30,7 +35,17 @@ sans tracking** : tout reste sur l'appareil.
 - **Progrès** : série de jours, réussite, temps moyen, activité sur 14 jours, kana acquis et les plus ratés.
 - **Clavier romaji intégré** (AZERTY, QWERTY, QWERTZ), avec des zones de toucher qui s'adaptent à la saisie.
 - **Profils** locaux multiples, **sauvegarde** en JSON (export / import).
-- **Deux styles**, « Papier et encre » et « Wii » (avec sons), en clair, sombre ou selon le système.
+- **Trois styles**, « Reload », « Papier et encre » et « Wii », en clair, sombre ou selon le système (avec sons
+  en Reload et en Wii).
+
+### Style Reload
+
+Une interface de jeu de rôle : mer bleue, éclats blancs, titres en italique très gras.
+
+- Le menu de l'Accueil remplace la barre d'onglets : toucher un mot le choisit, le toucher à nouveau l'ouvre.
+- Accueil, S'entraîner, Kana, fiche, Réglages, ligne débloquée et résultats ont leur propre mise en page.
+- Sur ordinateur, tout se fait aussi au clavier (flèches, Entrée, Échap, chiffres).
+- Pour en changer : **Réglages → Apparence → Style**.
 
 ## Installer sur Android
 
@@ -105,6 +120,8 @@ Chaque push sur `main` lance deux workflows :
 - [`android.yml`](.github/workflows/android.yml) : construction de l'APK, publié dans la release « android » s'il est
   signé (secrets `KANA_KEYSTORE_BASE64` et `KANA_KEYSTORE_PASSWORD`), sinon APK de debug en artefact.
 
+Un push sur `ui-reload` lance seulement `android.yml` : l'APK reste en artefact, la release de `main` ne change pas.
+
 Pour Pages, à faire une seule fois sur GitHub : **Settings → Pages → Build and deployment → Source : GitHub Actions**
 (le dépôt doit être public, ou sur un plan qui autorise Pages en privé). Le site est ensuite servi sur
 `https://<utilisateur>.github.io/Kana/`. Les chemins sont relatifs et le routage passe par le hash
@@ -121,5 +138,6 @@ Pour Pages, à faire une seule fois sur GitHub : **Settings → Pages → Build 
   distribuée sous la même licence.
 - **Roman** : 銀河鉄道の夜 de Kenji Miyazawa (domaine public), texte
   d'[Aozora Bunko](https://www.aozora.gr.jp/cards/000081/card456.html). Traduction française faite pour l'application.
-- **Polices** : Klee One, Newsreader, Figtree et M PLUS Rounded 1c, sous licence SIL OFL 1.1
-  (textes dans [`public/licenses`](public/licenses)).
+- **Polices** : Klee One, Newsreader, Figtree, M PLUS Rounded 1c, Montserrat, Barlow et Zen Kaku Gothic New, sous
+  licence SIL OFL 1.1 (textes dans [`public/licenses`](public/licenses)).
+- **Sons du style Reload** : sons d'interface du Steam Deck (Valve), convertis en MP3.
