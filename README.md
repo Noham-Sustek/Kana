@@ -44,7 +44,7 @@ Une interface de jeu de rôle : mer bleue, éclats blancs, titres en italique tr
 
 - Le menu de l'Accueil remplace la barre d'onglets : toucher un mot le choisit, le toucher à nouveau l'ouvre.
 - Accueil, S'entraîner, Kana, fiche, Réglages, ligne débloquée et résultats ont leur propre mise en page.
-- Sur ordinateur, tout se fait aussi au clavier (flèches, Entrée, Échap, chiffres).
+- Sur ordinateur, le menu se parcourt aussi au clavier (flèches, puis Entrée).
 - Pour en changer : **Réglages → Apparence → Style**.
 
 ## Installer sur Android
