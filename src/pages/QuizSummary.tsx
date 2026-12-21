@@ -13,7 +13,6 @@ import { getKana, groupGlyph } from '@/data/kana'
 import { loadProfileAnswers } from '@/db/answers'
 import { buildProgress } from '@/engine/scheduler'
 import { pathView } from '@/features/home/home'
-import { isSentenceStage } from '@/features/learn/learn'
 import { generateQuestions } from '@/features/quiz/questions'
 import { score, type SessionState } from '@/features/quiz/session'
 import { stagePresentation } from '@/features/quiz/stages'
@@ -89,7 +88,7 @@ function Recap({ session }: { session: SessionState }) {
         settings.questionCount,
         Math.random,
         settings.sentenceFilter,
-        isSentenceStage(settings.stage) && settings.animeSentences,
+        settings.sentenceSources,
       ),
       { retry: settings.retry, timerSeconds: settings.timerSeconds, drawingCheck: settings.drawingCheck },
     )

@@ -25,8 +25,8 @@ sans tracking** : tout reste sur l'appareil.
   - *Reconnaître* : Quel son ?, Quel kana ?, Faux jumeaux (8 lectures proches), De mémoire (au clavier) ;
   - *Écrire* : Tracer un kana, Tracer un mot ;
   - *Lire* : Lire un mot, Lire une phrase, Composer une phrase.
-- **6 500 mots** (5 000 en hiragana, 1 500 en katakana) et des phrases, dont celles du roman et, en option, des
-  répliques de Dragon Ball. La traduction s'affiche une fois la réponse donnée.
+- **6 500 mots** (5 000 en hiragana, 1 500 en katakana) et trois sources de phrases, à mélanger ou à prendre seules :
+  le quotidien, le roman et des répliques de Dragon Ball. La traduction s'affiche une fois la réponse donnée.
 - **Voir les erreurs** : après une saisie fausse, les kana mal lus sont marqués, et eux seuls comptent faux.
 - **Écriture guidée** au doigt : ordre des traits animé, calque, puis de mémoire. Le tracé est vérifié à la fin du
   kana ou à chaque trait, au choix.

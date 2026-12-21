@@ -13,7 +13,9 @@ import {
   stageMastery,
   stageMasteryLine,
   startDetail,
+  toggleSource,
   unavailableReason,
+  usesSentenceFilter,
   type FreeSessionInput,
 } from '@/features/learn/learn'
 
@@ -42,16 +44,26 @@ describe('session libre', () => {
   })
 
   const input = (over: Partial<FreeSessionInput>): FreeSessionInput => ({
-    stage: 1, poolSize: 20, wordCount: 0, sentenceCount: 0, sentenceFilter: 'all', anime: false, questionCount: 20, ...over,
+    stage: 1, poolSize: 20, wordCount: 0, sentenceCount: 0, sentenceFilter: 'all', sentenceSources: ['daily', 'book'], questionCount: 20, ...over,
   })
 
   it('bouton Commencer : ce que couvre la session', () => {
     expect(startDetail(input({}))).toBe('20 kana · 20 questions')
     expect(startDetail(input({ stage: 6, wordCount: 1 }))).toBe('1 mot · 20 questions')
-    expect(startDetail(input({ stage: 8, sentenceFilter: 'hiragana', anime: true, questionCount: 10 }))).toBe(
-      'Hiragana et Dragon Ball · 10 questions',
+    expect(startDetail(input({ stage: 8, sentenceFilter: 'hiragana', sentenceSources: ['daily', 'anime'], questionCount: 10 }))).toBe(
+      'Quotidien (hiragana), Dragon Ball · 10 questions',
     )
-    expect(startDetail(input({ stage: 9 }))).toBe('Toutes les phrases · 20 questions')
+    expect(startDetail(input({ stage: 9 }))).toBe('Quotidien et Roman · 20 questions')
+    expect(startDetail(input({ stage: 9, sentenceFilter: 'katakana', sentenceSources: ['anime'] }))).toBe('Dragon Ball · 20 questions')
+  })
+
+  it('choisit les sources des phrases, une au moins', () => {
+    expect(toggleSource(['daily', 'book'], 'anime')).toEqual(['daily', 'book', 'anime'])
+    expect(toggleSource(['book', 'anime'], 'daily')).toEqual(['daily', 'book', 'anime'])
+    expect(toggleSource(['daily', 'anime'], 'daily')).toEqual(['anime'])
+    expect(toggleSource(['anime'], 'anime')).toEqual(['anime'])
+    expect(usesSentenceFilter(['anime'])).toBe(false)
+    expect(usesSentenceFilter(['book', 'anime'])).toBe(true)
   })
 
   it('explique pourquoi la session ne peut pas commencer', () => {
@@ -60,7 +72,7 @@ describe('session libre', () => {
     expect(unavailableReason(input({ stage: 7, wordCount: 0 }))).toMatch(/Aucun mot/)
     expect(unavailableReason(input({ stage: 8, sentenceCount: 0 }))).toMatch(/Aucune phrase/)
     // Les répliques de Dragon Ball ne dépendent pas des kana.
-    expect(unavailableReason(input({ stage: 9, poolSize: 0, anime: true }))).toBeNull()
+    expect(unavailableReason(input({ stage: 9, poolSize: 0, sentenceSources: ['anime'] }))).toBeNull()
   })
 })
 

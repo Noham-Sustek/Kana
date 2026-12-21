@@ -96,19 +96,30 @@ export function wordsForPool(pool: readonly Kana[]): Word[] {
 /** Écriture des phrases (stages 8 et 9) : une écriture, ou `all` = toutes les phrases d'exemple. */
 export type SentenceFilter = SentenceScript | 'all'
 
-/** Phrases d'exemple et phrases courtes du livre, mêlées. */
-const READING_SENTENCES: readonly Sentence[] = [...SENTENCES, ...BOOK_QUIZ_SENTENCES]
+/** D'où viennent les phrases : exemples du quotidien, roman, répliques d'anime. */
+export type SentenceSource = 'daily' | 'book' | 'anime'
+
+/** Sources de la Session du jour, et réglage de départ de la Session libre. */
+export const DEFAULT_SENTENCE_SOURCES: readonly SentenceSource[] = ['daily', 'book']
 
 /**
- * Phrases dont tous les kana appartiennent à la sélection, plus les répliques d'anime
- * si `anime` : elles mêlent toutes sortes de kana et sont proposées quelle que soit la sélection.
+ * Phrases des sources choisies dont tous les kana appartiennent à la sélection. Les répliques
+ * d'anime mêlent toutes sortes de kana : elles ignorent la sélection et l'écriture.
  */
-export function sentencesForPool(pool: readonly Kana[], filter: SentenceFilter = 'all', anime = false): Sentence[] {
+export function sentencesForPool(
+  pool: readonly Kana[],
+  filter: SentenceFilter = 'all',
+  sources: readonly SentenceSource[] = DEFAULT_SENTENCE_SOURCES,
+): Sentence[] {
   const ids = new Set(pool.map((k) => k.id))
-  const reading = READING_SENTENCES.filter(
+  const candidates = [
+    ...(sources.includes('daily') ? SENTENCES : []),
+    ...(sources.includes('book') ? BOOK_QUIZ_SENTENCES : []),
+  ]
+  const reading = candidates.filter(
     (s) => (filter === 'all' || s.script === filter) && kanaIdsOf(s.text).every((id) => ids.has(id)),
   )
-  return anime ? [...reading, ...ANIME_SENTENCES] : reading
+  return sources.includes('anime') ? [...reading, ...ANIME_SENTENCES] : reading
 }
 
 /** Contexte affiché avec une réplique d'anime (série · scène) ou une phrase du livre. */
@@ -284,13 +295,13 @@ export function generateQuestions(
   count: number,
   rng: Rng = Math.random,
   sentenceFilter: SentenceFilter = 'all',
-  anime = false,
+  sources: readonly SentenceSource[] = DEFAULT_SENTENCE_SOURCES,
 ): Question[] {
   if (stage === 6) return drawCycling(wordsForPool(pool), count, rng).map(wordQuestion)
   if (stage === 7) return drawCycling(wordsForPool(pool), count, rng).map(wordDrawQuestion)
-  if (stage === 8) return drawCycling(sentencesForPool(pool, sentenceFilter, anime), count, rng).map(sentenceQuestion)
+  if (stage === 8) return drawCycling(sentencesForPool(pool, sentenceFilter, sources), count, rng).map(sentenceQuestion)
   if (stage === 9) {
-    return drawCycling(sentencesForPool(pool, sentenceFilter, anime), count, rng).map((s) => composeQuestion(s, rng))
+    return drawCycling(sentencesForPool(pool, sentenceFilter, sources), count, rng).map((s) => composeQuestion(s, rng))
   }
   return drawCycling(pool, count, rng).map((target) => kanaQuestion(stage, target, pool, rng))
 }

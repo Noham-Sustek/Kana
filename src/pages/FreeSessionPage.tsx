@@ -9,16 +9,19 @@ import { Sheet } from '@/components/Sheet'
 import { Switch } from '@/components/Switch'
 import { GROUP_KIND_LABELS, KANA_GROUPS, groupGlyph, groupsOfScript, type GroupKind, type Script } from '@/data/kana'
 import {
+  SENTENCE_SOURCE_LABELS,
   applicableOptions,
   isSentenceStage,
   isWordStage,
   kanaSummary,
   optionsSummary,
   startDetail,
+  toggleSource,
   unavailableReason,
+  usesSentenceFilter,
   type FreeSessionInput,
 } from '@/features/learn/learn'
-import { generateQuestions, sentencesForPool, wordsForPool, type SentenceFilter } from '@/features/quiz/questions'
+import { generateQuestions, sentencesForPool, wordsForPool, type SentenceFilter, type SentenceSource } from '@/features/quiz/questions'
 import { FAMILIES, stagePresentation, type StageFamily } from '@/features/quiz/stages'
 import type { DrawingCheck, StageId } from '@/features/quiz/types'
 import { useCustomGroups, useQuizPool } from '@/features/quiz/useQuizPool'
@@ -47,6 +50,8 @@ const SENTENCE_FILTER_OPTIONS: { value: SentenceFilter; label: string }[] = [
   { value: 'mixed', label: 'Mixte' },
 ]
 
+const SENTENCE_SOURCES = Object.keys(SENTENCE_SOURCE_LABELS) as SentenceSource[]
+
 const DRAWING_CHECK_OPTIONS: { value: DrawingCheck; label: string }[] = [
   { value: 'auto', label: 'Automatique' },
   { value: 'self', label: 'Par moi-même' },
@@ -66,14 +71,13 @@ export function FreeSessionPage() {
   const { stage } = settings
   const presentation = stagePresentation(stage)
   const applicable = applicableOptions(stage)
-  const anime = applicable.sentences && settings.animeSentences
   const input: FreeSessionInput = {
     stage,
     poolSize: pool.length,
     wordCount: isWordStage(stage) ? wordsForPool(pool).length : 0,
-    sentenceCount: isSentenceStage(stage) ? sentencesForPool(pool, settings.sentenceFilter).length : 0,
+    sentenceCount: isSentenceStage(stage) ? sentencesForPool(pool, settings.sentenceFilter, settings.sentenceSources).length : 0,
     sentenceFilter: settings.sentenceFilter,
-    anime,
+    sentenceSources: settings.sentenceSources,
     questionCount: settings.questionCount,
   }
   const reason = unavailableReason(input)
@@ -89,7 +93,7 @@ export function FreeSessionPage() {
   const start = () => {
     if (reason) return
     startSession(
-      generateQuestions(stage, pool, settings.questionCount, Math.random, settings.sentenceFilter, anime),
+      generateQuestions(stage, pool, settings.questionCount, Math.random, settings.sentenceFilter, settings.sentenceSources),
       { retry: settings.retry, timerSeconds: settings.timerSeconds, drawingCheck: settings.drawingCheck },
     )
     navigate('/learn/quiz', { state: { from: '/learn/libre' } })
@@ -132,20 +136,34 @@ export function FreeSessionPage() {
         <div className="mt-3.5 flex flex-col gap-3.5 pb-2">
           {applicable.sentences && (
             <>
-              <Field label="Phrases en">
-                <SegmentedControl
-                  label="Phrases en"
-                  options={SENTENCE_FILTER_OPTIONS}
-                  value={settings.sentenceFilter}
-                  onChange={settings.setSentenceFilter}
-                />
+              <Field label="Phrases">
+                <div role="group" aria-label="Phrases" className="flex flex-wrap gap-2">
+                  {SENTENCE_SOURCES.map((source) => (
+                    <Chip
+                      key={source}
+                      state={settings.sentenceSources.includes(source) ? 'on' : 'off'}
+                      onClick={() => settings.setSentenceSources(toggleSource(settings.sentenceSources, source))}
+                    >
+                      {SENTENCE_SOURCE_LABELS[source]}
+                    </Chip>
+                  ))}
+                </div>
+                {settings.sentenceSources.includes('anime') && (
+                  <p className="mt-1.5 text-[13px] leading-[18px] text-ink-muted">
+                    Les répliques de Dragon Ball mêlent tous les kana, même ceux que vous n’avez pas choisis.
+                  </p>
+                )}
               </Field>
-              <Switch
-                label="Répliques de Dragon Ball"
-                description="Ajoutées aux phrases du roman, quels que soient vos kana."
-                checked={settings.animeSentences}
-                onChange={settings.setAnimeSentences}
-              />
+              {usesSentenceFilter(settings.sentenceSources) && (
+                <Field label="Écriture des phrases">
+                  <SegmentedControl
+                    label="Écriture des phrases"
+                    options={SENTENCE_FILTER_OPTIONS}
+                    value={settings.sentenceFilter}
+                    onChange={settings.setSentenceFilter}
+                  />
+                </Field>
+              )}
             </>
           )}
           <Field label="Questions">
