@@ -2,7 +2,6 @@
 # Signé si les secrets KANA_KEYSTORE_BASE64 et KANA_KEYSTORE_PASSWORD existent ; l'APK est alors
 # publié dans la release de la branche, d'où l'application se met à jour (Réglages → Application).
 # Sans secrets : APK de debug, en artefact du workflow seulement.
-# Branche ui-reload : APK (signé si possible) en artefact seulement, la release reste celle de main.
 name: APK Android
 
 on:

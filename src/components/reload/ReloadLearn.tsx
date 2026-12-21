@@ -4,7 +4,6 @@ import { ReloadGuide, type GuideAction } from '@/components/reload/ReloadGuide'
 import { ReloadLR } from '@/components/reload/ReloadLR'
 import { getKana, groupGlyph } from '@/data/kana'
 import {
-  applicableOptions,
   bestChronoScore,
   isSentenceStage,
   isWordStage,
@@ -74,21 +73,20 @@ export function ReloadLearn() {
   // la Session libre s'ouvre sur cet exercice pour les choisir.
   const launch = (stage: StageId) => {
     settings.setStage(stage)
-    const anime = applicableOptions(stage).sentences && settings.animeSentences
     const reason = unavailableReason({
       stage,
       poolSize: pool.length,
       wordCount: isWordStage(stage) ? wordsForPool(pool).length : 0,
-      sentenceCount: isSentenceStage(stage) ? sentencesForPool(pool, settings.sentenceFilter).length : 0,
+      sentenceCount: isSentenceStage(stage) ? sentencesForPool(pool, settings.sentenceFilter, settings.sentenceSources).length : 0,
       sentenceFilter: settings.sentenceFilter,
-      anime,
+      sentenceSources: settings.sentenceSources,
       questionCount: settings.questionCount,
     })
     if (reason) {
       navigate('/learn/libre')
       return
     }
-    start(generateQuestions(stage, pool, settings.questionCount, Math.random, settings.sentenceFilter, anime), options)
+    start(generateQuestions(stage, pool, settings.questionCount, Math.random, settings.sentenceFilter, settings.sentenceSources), options)
     navigate('/learn/quiz', { state: { from: '/learn' } })
   }
 
