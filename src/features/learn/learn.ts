@@ -1,6 +1,6 @@
 import { KANA, type KanaGroup } from '@/data/kana'
 import { cardKey, isMastered, type Progress } from '@/engine/scheduler'
-import type { SentenceFilter } from '@/features/quiz/questions'
+import type { SentenceFilter, SentenceSource } from '@/features/quiz/questions'
 import { stagePresentation } from '@/features/quiz/stages'
 import type { StageId } from '@/features/quiz/types'
 
@@ -51,15 +51,34 @@ export function freeSessionLine(stage: StageId, groupCount: number, listCount: n
 }
 
 const SENTENCE_FILTER_LABELS: Record<SentenceFilter, string> = {
-  all: 'Toutes les phrases',
-  hiragana: 'Hiragana',
-  katakana: 'Katakana',
-  mixed: 'Mixte',
+  all: '',
+  hiragana: 'hiragana',
+  katakana: 'katakana',
+  mixed: 'mixte',
 }
 
-/** Source des phrases : « Hiragana et Dragon Ball ». */
-export function sentenceSourceLabel(filter: SentenceFilter, anime: boolean): string {
-  return anime ? `${SENTENCE_FILTER_LABELS[filter]} et Dragon Ball` : SENTENCE_FILTER_LABELS[filter]
+export const SENTENCE_SOURCE_LABELS: Record<SentenceSource, string> = {
+  daily: 'Quotidien',
+  book: 'Roman',
+  anime: 'Dragon Ball',
+}
+
+/** Écriture à choisir seulement pour les sources qui la suivent (pas les répliques d'anime). */
+export const usesSentenceFilter = (sources: readonly SentenceSource[]) => sources.some((s) => s !== 'anime')
+
+/** Sources après un toucher ; il en reste toujours une. */
+export function toggleSource(sources: readonly SentenceSource[], source: SentenceSource): SentenceSource[] {
+  const order = Object.keys(SENTENCE_SOURCE_LABELS) as SentenceSource[]
+  const next = order.filter((s) => sources.includes(s) !== (s === source))
+  return next.length > 0 ? next : [...sources]
+}
+
+/** Ce que couvrent les phrases : « Quotidien (hiragana), Dragon Ball ». */
+export function sentenceSourceLabel(filter: SentenceFilter, sources: readonly SentenceSource[]): string {
+  const script = SENTENCE_FILTER_LABELS[filter]
+  const reading = sources.filter((s) => s !== 'anime').map((s) => SENTENCE_SOURCE_LABELS[s])
+  const first = reading.length > 0 ? [`${reading.join(' et ')}${script && ` (${script})`}`] : []
+  return [...first, ...(sources.includes('anime') ? [SENTENCE_SOURCE_LABELS.anime] : [])].join(', ')
 }
 
 export interface FreeSessionInput {
@@ -68,14 +87,14 @@ export interface FreeSessionInput {
   wordCount: number
   sentenceCount: number
   sentenceFilter: SentenceFilter
-  anime: boolean
+  sentenceSources: readonly SentenceSource[]
   questionCount: number
 }
 
 /** Seconde ligne du bouton Commencer : « 20 kana · 20 questions ». */
 export function startDetail(i: FreeSessionInput): string {
   const scope = isSentenceStage(i.stage)
-    ? sentenceSourceLabel(i.sentenceFilter, i.anime)
+    ? sentenceSourceLabel(i.sentenceFilter, i.sentenceSources)
     : isWordStage(i.stage)
       ? plural(i.wordCount, 'mot')
       : `${i.poolSize} kana`
@@ -85,11 +104,11 @@ export function startDetail(i: FreeSessionInput): string {
 /** Pourquoi la session ne peut pas commencer (`null` = elle peut). */
 export function unavailableReason(i: FreeSessionInput): string | null {
   // Les répliques d'anime ne dépendent pas des kana choisis.
-  if (isSentenceStage(i.stage) && i.anime) return null
+  if (isSentenceStage(i.stage) && i.sentenceSources.includes('anime')) return null
   if (i.poolSize === 0) return 'Choisissez au moins une ligne ou une liste.'
   if (isWordStage(i.stage) && i.wordCount === 0) return 'Aucun mot ne s’écrit avec ces kana : ajoutez des lignes.'
   if (isSentenceStage(i.stage) && i.sentenceCount === 0) {
-    return 'Aucune phrase ne s’écrit avec ces kana : ajoutez des lignes ou changez d’écriture.'
+    return 'Aucune phrase ne s’écrit avec ces kana : ajoutez des lignes, ou changez les options.'
   }
   return null
 }

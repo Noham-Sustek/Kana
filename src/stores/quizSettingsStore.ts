@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { PathScript, Script } from '@/data/kana'
-import type { SentenceFilter } from '@/features/quiz/questions'
+import { DEFAULT_SENTENCE_SOURCES, type SentenceFilter, type SentenceSource } from '@/features/quiz/questions'
 import { migrateStage } from '@/features/quiz/stages'
 import type { DrawingCheck, StageId } from '@/features/quiz/types'
 
@@ -18,8 +18,8 @@ interface QuizSettingsState {
   stage: StageId
   /** Écriture des phrases des stages 8 et 9 (session libre). */
   sentenceFilter: SentenceFilter
-  /** Répliques de Dragon Ball ajoutées aux phrases des stages 8 et 9 (session libre). */
-  animeSentences: boolean
+  /** Sources des phrases des stages 8 et 9 (session libre) ; au moins une. */
+  sentenceSources: SentenceSource[]
   /** Groupes prédéfinis cochés (ids de KANA_GROUPS). */
   groupIds: string[]
   /** Listes personnalisées cochées (ids Dexie). */
@@ -35,7 +35,7 @@ interface QuizSettingsState {
   setAutoScript: (script: PathScript) => void
   setStage: (stage: StageId) => void
   setSentenceFilter: (filter: SentenceFilter) => void
-  setAnimeSentences: (enabled: boolean) => void
+  setSentenceSources: (sources: SentenceSource[]) => void
   setGroupsSelected: (ids: string[], selected: boolean) => void
   toggleCustomGroup: (id: number) => void
   setQuestionCount: (n: number) => void
@@ -51,7 +51,7 @@ export const useQuizSettingsStore = create<QuizSettingsState>()(
       autoScript: 'hiragana',
       stage: 1,
       sentenceFilter: 'all',
-      animeSentences: false,
+      sentenceSources: [...DEFAULT_SENTENCE_SOURCES],
       groupIds: ['hiragana-a'],
       customGroupIds: [],
       questionCount: 20,
@@ -63,7 +63,7 @@ export const useQuizSettingsStore = create<QuizSettingsState>()(
       setAutoScript: (autoScript) => set({ autoScript }),
       setStage: (stage) => set({ stage }),
       setSentenceFilter: (sentenceFilter) => set({ sentenceFilter }),
-      setAnimeSentences: (animeSentences) => set({ animeSentences }),
+      setSentenceSources: (sentenceSources) => set({ sentenceSources }),
       setGroupsSelected: (ids, selected) =>
         set((s) => ({
           groupIds: selected ? [...new Set([...s.groupIds, ...ids])] : s.groupIds.filter((id) => !ids.includes(id)),
@@ -82,12 +82,22 @@ export const useQuizSettingsStore = create<QuizSettingsState>()(
     }),
     {
       name: 'kana-quiz-settings',
-      version: 4,
+      version: 5,
       migrate: (persisted, version) => {
-        const state = persisted as { stage?: number; sentenceFilter?: string; mode?: unknown; autoSource?: unknown }
+        const state = persisted as {
+          stage?: number
+          sentenceFilter?: string
+          sentenceSources?: SentenceSource[]
+          animeSentences?: boolean
+          mode?: unknown
+          autoSource?: unknown
+        }
         if (state.stage && version < 3) state.stage = migrateStage(state.stage, version) ?? 1
         // v4 : Dragon Ball n'est plus un filtre exclusif mais un ajout (`animeSentences`) ; plus de mode auto / manuel.
         if (state.sentenceFilter === 'dragonball') state.sentenceFilter = 'all'
+        // v5 : chaque source se choisit, Dragon Ball peut donc être seul.
+        if (version < 5) state.sentenceSources = [...DEFAULT_SENTENCE_SOURCES, ...(state.animeSentences ? (['anime'] as const) : [])]
+        delete state.animeSentences
         delete state.mode
         delete state.autoSource
         return state as QuizSettingsState

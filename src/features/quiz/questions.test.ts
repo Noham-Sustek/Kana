@@ -233,12 +233,20 @@ describe('phrases à composer (stage 9)', () => {
     expect(q.prompt.type === 'romajiSentence' && q.prompt.source).toContain('Dragon Ball')
   })
 
-  it('ajoute les répliques de Dragon Ball aux phrases, quels que soient les kana cochés', () => {
-    expect(sentencesForPool([], 'all', true)).toHaveLength(ANIME_SENTENCES.length)
-    expect(sentencesForPool(FULL_HIRAGANA, 'all').some((s) => s.series)).toBe(false)
-    const both = sentencesForPool(FULL_HIRAGANA, 'hiragana', true)
-    expect(both.length).toBe(sentencesForPool(FULL_HIRAGANA, 'hiragana').length + ANIME_SENTENCES.length)
-    const questions = generateQuestions(9, [], 10, seededRng(2), 'all', true) as ComposeQuestion[]
+  it('prend les phrases des seules sources choisies', () => {
+    const daily = sentencesForPool(KANA, 'all', ['daily'])
+    const book = sentencesForPool(KANA, 'all', ['book'])
+    expect(daily.length).toBeGreaterThan(0)
+    expect(daily.every((s) => !s.chapter && !s.series)).toBe(true)
+    expect(book.length).toBeGreaterThan(0)
+    expect(book.every((s) => s.chapter !== undefined)).toBe(true)
+    // Par défaut (Session du jour) : quotidien et roman, sans anime.
+    expect(sentencesForPool(KANA, 'all')).toHaveLength(daily.length + book.length)
+  })
+
+  it('propose les répliques de Dragon Ball seules, quels que soient les kana et l’écriture', () => {
+    expect(sentencesForPool([], 'katakana', ['anime'])).toHaveLength(ANIME_SENTENCES.length)
+    const questions = generateQuestions(9, [], 10, seededRng(2), 'all', ['anime']) as ComposeQuestion[]
     expect(questions).toHaveLength(10)
     expect(questions.every((q) => q.kind === 'compose' && q.stage === 9)).toBe(true)
   })
