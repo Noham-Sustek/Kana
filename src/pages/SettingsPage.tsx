@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
+import { Capacitor } from '@capacitor/core'
+import { AppUpdate } from '@/components/AppUpdate'
 import { BackupSettings } from '@/components/BackupSettings'
 import { Icon } from '@/components/Icon'
 import { IconButton } from '@/components/IconButton'
@@ -134,6 +136,7 @@ export function SettingsPage() {
   )
   const application = (
     <>
+      {Capacitor.isNativePlatform() && <AppUpdate />}
       <ul className="border-t border-hairline">
         {install && (
           <Row title="Installer sur l’écran d’accueil" detail="Ouverture plus rapide, en plein écran" onClick={install} />
@@ -155,7 +158,7 @@ export function SettingsPage() {
           { id: 'input', word: 'SAISIE', title: 'Saisie', detail: 'Clavier pour le romaji, vérification du tracé.', content: input },
           { id: 'profiles', word: 'PROFILS', title: 'Profils', detail: 'Qui apprend sur cet appareil.', content: <ProfileSettings /> },
           { id: 'backup', word: 'SAUVEGARDE', title: 'Sauvegarde', detail: 'Exporter ou importer toute la progression.', content: backupContent },
-          { id: 'app', word: 'À PROPOS', title: 'Application', detail: 'Installation, crédits, fonctionnement hors ligne.', content: application },
+          { id: 'app', word: 'À PROPOS', title: 'Application', detail: 'Mise à jour, installation, crédits, fonctionnement hors ligne.', content: application },
         ]}
       />
     )

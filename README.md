@@ -8,9 +8,9 @@ sans tracking** : tout reste sur l'appareil.
 **En ligne :** https://noham-sustek.github.io/Kana/ · **APK Android :** [release « android »](https://github.com/Noham-Sustek/Kana/releases/tag/android)
 
 > **Branche `ui-reload`** : la même application que `main`, avec en plus le style **Reload**, choisi par défaut. Le
-> site en ligne et la release « android » viennent de `main`. L'APK de cette branche se télécharge dans les
-> artefacts du workflow [APK Android](https://github.com/Noham-Sustek/Kana/actions/workflows/android.yml?query=branch%3Aui-reload)
-> (connexion à GitHub nécessaire).
+> site en ligne vient de `main`. L'APK de cette branche est dans la release
+> [« android-ui-reload »](https://github.com/Noham-Sustek/Kana/releases/tag/android-ui-reload) ; depuis
+> l'application, choisir `ui-reload` dans **Réglages → Application → Branche des mises à jour**.
 
 ## Fonctionnalités
 
@@ -55,8 +55,11 @@ Une interface de jeu de rôle : mer bleue, éclats blancs, titres en italique tr
    [release « android »](https://github.com/Noham-Sustek/Kana/releases/tag/android).
 2. Ouvrir le fichier et autoriser l'installation depuis cette source si Android le demande.
 
-Pour mettre à jour, installer le nouvel APK par-dessus l'ancien : la progression est conservée. L'application n'a
-pas accès au réseau ; sa seule permission est la vibration.
+Ensuite, les mises à jour se font dans l'application : **Réglages → Application → Chercher une mise à jour**. Android
+demande de confirmer (et, la première fois, d'autoriser Kana à installer des applications) ; la progression est
+conservée. C'est le seul moment où l'application va sur le réseau.
+
+**Branche des mises à jour**, juste en dessous, sert à essayer une version en développement, ou à revenir à `main`.
 
 ### Depuis Chrome (PWA)
 
@@ -120,7 +123,8 @@ Chaque push sur `main` lance deux workflows :
 - [`android.yml`](.github/workflows/android.yml) : construction de l'APK, publié dans la release « android » s'il est
   signé (secrets `KANA_KEYSTORE_BASE64` et `KANA_KEYSTORE_PASSWORD`), sinon APK de debug en artefact.
 
-Un push sur `ui-reload` lance seulement `android.yml` : l'APK reste en artefact, la release de `main` ne change pas.
+`android.yml` tourne aussi sur les autres branches : chacune a sa release, `android-<branche>`, d'où l'application
+peut se mettre à jour.
 
 Pour Pages, à faire une seule fois sur GitHub : **Settings → Pages → Build and deployment → Source : GitHub Actions**
 (le dépôt doit être public, ou sur un plan qui autorise Pages en privé). Le site est ensuite servi sur

@@ -34,7 +34,8 @@ export function AboutPage() {
         <h2 className="mb-2 font-semibold">Kana</h2>
         <p className="text-ink-muted">
           Application personnelle pour apprendre les hiragana et katakana. Fonctionne entièrement hors ligne, sans compte,
-          sans publicité ni suivi : vos données restent sur cet appareil.
+          sans publicité ni suivi : vos données restent sur cet appareil. Seule la mise à jour de l’application Android va sur
+          le réseau, quand vous la demandez.
         </p>
       </section>
 
