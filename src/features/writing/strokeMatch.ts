@@ -29,6 +29,8 @@ export interface PreparedStroke {
   length: number
   /** Taille du trait (écart quadratique moyen au centre), pour des seuils proportionnés. */
   size: number
+  /** Courbure d'ensemble (`bend`). */
+  bend: number
 }
 
 export const SAMPLE_COUNT = 32
@@ -53,11 +55,60 @@ const TOLERANCES = {
   whole: { shapeBase: 4, shapePerSize: 0.28, shapeMin: 4, shapeMax: 12, position: 14, maxScale: 1.4 },
 }
 
+/** Parts du trait ignorées au début et à la fin pour la courbure : un crochet final (こ, い…) reste facultatif. */
+const BEND_TRIM_START = 0.05
+const BEND_TRIM_END = 0.25
+/** Courbure du modèle à partir de laquelle un trait droit n'est plus accepté. */
+const BEND_MIN = 1
+/** Part de la courbure du modèle à retrouver, du même côté. */
+const BEND_SHARE = 0.25
+
+/** Écart de direction accepté pour chaque moitié d'un trait nettement plié (degrés). */
+const HALF_ANGLE_MAX = 32
+
 type Tolerance = (typeof TOLERANCES)[keyof typeof TOLERANCES]
 
 export function prepareStroke(points: Point[]): PreparedStroke {
   const samples = resample(points, SAMPLE_COUNT)
-  return { points, samples, length: pathLength(points), size: radius(samples) }
+  return { points, samples, length: pathLength(points), size: radius(samples), bend: bend(samples) }
+}
+
+/**
+ * Courbure d'ensemble : aire signée entre le trait et sa corde, rapportée au carré de sa
+ * taille (0 = droit, signe = côté du pli). Insensible à la taille et à la rotation, peu
+ * au tremblement. L'écart moyen de forme seul laisserait passer une barre pour く ou ヘ.
+ */
+export function bend(samples: readonly Point[]): number {
+  const n = samples.length
+  const core = samples.slice(Math.round(n * BEND_TRIM_START), n - Math.round(n * BEND_TRIM_END))
+  // La taille et non la longueur : le tremblement du doigt allonge le tracé sans le plier.
+  const size = radius(core)
+  if (size === 0) return 0
+  let area = 0
+  core.forEach((a, i) => {
+    const b = core[(i + 1) % core.length]!
+    area += a[0] * b[1] - b[0] * a[1]
+  })
+  return area / 2 / size ** 2
+}
+
+function bendMatches(drawn: readonly Point[], expected: PreparedStroke): boolean {
+  if (expected.length < SHORT_STROKE || Math.abs(expected.bend) < BEND_MIN) return true
+  if (bend(drawn) * Math.sign(expected.bend) < BEND_SHARE * Math.abs(expected.bend)) return false
+  return halvesMatch(drawn, expected.samples)
+}
+
+/** Chaque moitié part dans la bonne direction : く et し se plient du même côté, pas au même endroit. */
+function halvesMatch(drawn: readonly Point[], model: readonly Point[]): boolean {
+  const half = Math.floor(model.length / 2)
+  const last = model.length - 1
+  return [[0, half] as const, [half, last] as const].every(([from, to]) => {
+    // Moitié refermée sur elle-même (boucle) : sa direction ne veut rien dire.
+    if (distance(model[from]!, model[to]!) < 0.7 * pathLength(model.slice(from, to + 1))) return true
+    const angle = (p: readonly Point[]) => Math.atan2(p[to]![1] - p[from]![1], p[to]![0] - p[from]![0])
+    const gap = Math.abs(angle(drawn) - angle(model)) * (180 / Math.PI)
+    return Math.min(gap, 360 - gap) <= HALF_ANGLE_MAX
+  })
 }
 
 /** Distance moyenne le long du meilleur appariement des points (DTW, bande de Sakoe-Chiba). */
@@ -147,6 +198,8 @@ interface Fit {
   /** Écart point à point (sensible au sens du tracé). */
   pair: number
   offset: number
+  /** Plié du même côté que le modèle, et assez. */
+  bent: boolean
 }
 
 function fit(drawn: readonly Point[], expected: PreparedStroke, tol: Tolerance): Fit {
@@ -155,7 +208,12 @@ function fit(drawn: readonly Point[], expected: PreparedStroke, tol: Tolerance):
   const scale = rd > 1 && re > 1 ? Math.min(tol.maxScale, Math.max(1 / tol.maxScale, re / rd)) : 1
   const a = normalize(drawn, scale)
   const b = normalize(expected.samples)
-  return { shape: dtwMean(a, b), pair: meanPairDistance(a, b), offset: distance(centroid(drawn), centroid(expected.samples)) }
+  return {
+    shape: dtwMean(a, b),
+    pair: meanPairDistance(a, b),
+    offset: distance(centroid(drawn), centroid(expected.samples)),
+    bent: bendMatches(drawn, expected),
+  }
 }
 
 // Sans ce garde-fou, un simple tapotement passerait pour un trait court :
@@ -179,7 +237,8 @@ function judge(
   const drawnLength = pathLength(points)
   const samples = resample(points, SAMPLE_COUNT)
   const reversed = [...samples].reverse()
-  const fits = (f: Fit, e: PreparedStroke) => f.shape <= shapeLimit(tol, e) && f.offset <= tol.position
+  const shaped = (f: Fit, e: PreparedStroke) => f.bent && f.shape <= shapeLimit(tol, e)
+  const fits = (f: Fit, e: PreparedStroke) => shaped(f, e) && f.offset <= tol.position
 
   const lengthOk = lengthMatches(drawnLength, target, tol)
   const forward = fit(samples, target, tol)
@@ -200,7 +259,7 @@ function judge(
   }
 
   if (lengthOk && (fits(backward, target) || fits(forward, target))) return { ok: false, fault: 'direction' }
-  if (lengthOk && Math.min(forward.shape, backward.shape) <= shapeLimit(tol, target)) return { ok: false, fault: 'position' }
+  if (lengthOk && (shaped(forward, target) || shaped(backward, target))) return { ok: false, fault: 'position' }
   return { ok: false, fault: 'shape' }
 }
 

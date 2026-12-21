@@ -133,6 +133,42 @@ describe('evaluateCharacter (vérification à la fin)', () => {
   })
 })
 
+describe('courbure', () => {
+  const only = (drawn: Point[], char: string, mode: 'trace' | 'free' = 'free') =>
+    evaluateCharacter([drawn], strokesOf(char)!.map(prepareStroke), mode)[0]!
+  const chord = (char: string): Point[] => [strokesOf(char)![0]![0]!, strokesOf(char)![0]!.at(-1)!]
+
+  it('refuse une barre droite pour un trait plié', () => {
+    for (const char of ['く', 'へ', 'ヘ', 'し']) {
+      expect(only(chord(char), char), char).toMatchObject({ ok: false, fault: 'shape' })
+      expect(only(chord(char), char, 'trace'), char).toMatchObject({ ok: false })
+    }
+  })
+
+  it('refuse un pli du mauvais côté, accepte un pli moins marqué', () => {
+    const ku = strokesOf('く')![0]!
+    const [a, b] = chord('く') as [Point, Point]
+    const bow = (k: number) =>
+      ku.map(([x, y]): Point => {
+        const mid = a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1])
+        return [mid + (x - mid) * k, y]
+      })
+    expect(only(bow(-1), 'く')).toMatchObject({ ok: false })
+    expect(only(jitter(bow(0.6), 1.5), 'く')).toEqual({ ok: true })
+  })
+
+  it('ne confond pas く et し', () => {
+    expect(only(strokesOf('し')![0]!, 'く')).toMatchObject({ ok: false })
+    expect(only(strokesOf('く')![0]!, 'し')).toMatchObject({ ok: false })
+  })
+
+  it('laisse facultatif le crochet final (こ)', () => {
+    const KO = strokesOf('こ')!
+    const flat: Point[] = [KO[0]![0]!, [78, KO[0]![0]![1] + 1]]
+    expect(evaluateCharacter([flat, KO[1]!], KO.map(prepareStroke), 'free')[0]).toEqual({ ok: true })
+  })
+})
+
 describe('session d’écriture', () => {
   it('avance trait par trait et compte les erreurs', () => {
     let s = createWritingState(2)
