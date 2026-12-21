@@ -1,30 +1,32 @@
-# APK Android (Capacitor) à chaque push sur main : tests, build web en mode android, Gradle.
+# APK Android (Capacitor) à chaque push, sur toute branche : tests, build web en mode android, Gradle.
 # Signé si les secrets KANA_KEYSTORE_BASE64 et KANA_KEYSTORE_PASSWORD existent ; l'APK est alors
-# publié dans la release « android » du dépôt (lien fixe à ouvrir depuis le téléphone).
+# publié dans la release de la branche, d'où l'application se met à jour (Réglages → Application).
 # Sans secrets : APK de debug, en artefact du workflow seulement.
 name: APK Android
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: android
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      # Toujours croissant : Android refuse une mise à jour de numéro inférieur.
-      KANA_VERSION_CODE: ${{ github.run_number }}0
+      # Toujours croissant, toutes branches confondues : l'application le compare pour proposer une mise à jour.
+      KANA_BUILD: ${{ github.run_number }}0
+      KANA_BRANCH: ${{ github.ref_name }}
       HAS_KEY: ${{ secrets.KANA_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v5
+      - run: echo "KANA_COMMIT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -76,16 +78,32 @@ jobs:
           name: kana-apk
           path: ${{ runner.temp }}/kana.apk
 
-      - name: Release « android »
+      # Une release par branche : « android » pour main, « android-<branche> » sinon (même règle que
+      # releaseTag dans src/features/update/update.ts). L'application y lit version.json, puis kana.apk.
+      # Le titre finit par « · <branche> » : c'est ainsi que l'application liste les branches.
+      - name: Release
         if: env.HAS_KEY == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="1.0.${KANA_VERSION_CODE}"
-          NOTES="Kana ${VERSION} — APK Android signé, construit depuis ${GITHUB_SHA::7}. Installer kana.apk sur le téléphone (autoriser l'installation depuis le navigateur ou Fichiers)."
-          if gh release view android > /dev/null 2>&1; then
-            gh release edit android --title "Kana ${VERSION} (Android)" --notes "$NOTES" --latest
+          VERSION="1.0.${KANA_BUILD}"
+          if [ "$KANA_BRANCH" = main ]; then
+            TAG=android
+            FLAGS=(--latest)
           else
-            gh release create android --title "Kana ${VERSION} (Android)" --notes "$NOTES" --latest
+            TAG="android-$(printf '%s' "$KANA_BRANCH" | sed 's/[^A-Za-z0-9._-]/-/g')"
+            FLAGS=(--prerelease)
           fi
-          gh release upload android "$RUNNER_TEMP/kana.apk" --clobber
+          TITLE="Kana ${VERSION} · ${KANA_BRANCH}"
+          NOTES="Kana ${VERSION} — APK Android signé, construit depuis ${KANA_COMMIT} (branche ${KANA_BRANCH}). Installer kana.apk sur le téléphone (autoriser l'installation depuis le navigateur ou Fichiers), puis mettre à jour depuis Réglages."
+          jq -n --arg branch "$KANA_BRANCH" --argjson build "$KANA_BUILD" --arg commit "$KANA_COMMIT" \
+            --arg sha256 "$(sha256sum "$RUNNER_TEMP/kana.apk" | cut -d' ' -f1)" \
+            --argjson size "$(stat -c %s "$RUNNER_TEMP/kana.apk")" \
+            '{branch: $branch, build: $build, commit: $commit, sha256: $sha256, size: $size}' > "$RUNNER_TEMP/version.json"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" "${FLAGS[@]}"
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" "${FLAGS[@]}"
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/kana.apk" --clobber
+          gh release upload "$TAG" "$RUNNER_TEMP/version.json" --clobber

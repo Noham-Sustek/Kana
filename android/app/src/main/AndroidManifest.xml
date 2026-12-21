@@ -37,8 +37,11 @@
         </provider>
     </application>
 
-    <!-- Seule permission : la vibration (réglage Vibrations ; sans elle, navigator.vibrate est
-         ignoré par la WebView). Pas d'INTERNET : l'application est servie localement et ne va
-         jamais sur le réseau. Les données restent sur l'appareil (pas de sauvegarde Google). -->
+    <!-- Vibration : réglage Vibrations ; sans elle, navigator.vibrate est ignoré par la WebView.
+         INTERNET et REQUEST_INSTALL_PACKAGES : mise à jour depuis Réglages (KanaUpdaterPlugin), au
+         toucher d'un bouton seulement. Tout le reste est servi localement ; les données restent sur
+         l'appareil (pas de sauvegarde Google). -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

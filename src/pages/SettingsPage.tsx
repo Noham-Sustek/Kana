@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
+import { Capacitor } from '@capacitor/core'
+import { AppUpdate } from '@/components/AppUpdate'
 import { BackupSettings } from '@/components/BackupSettings'
 import { Icon } from '@/components/Icon'
 import { IconButton } from '@/components/IconButton'
@@ -143,6 +145,7 @@ export function SettingsPage() {
           </Section>
 
           <Section title="Application">
+            {Capacitor.isNativePlatform() && <AppUpdate />}
             <ul className="border-t border-hairline">
               {install && (
                 <Row title="Installer sur l’écran d’accueil" detail="Ouverture plus rapide, en plein écran" onClick={install} />

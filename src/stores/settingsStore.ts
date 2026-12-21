@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { DEFAULT_BRANCH } from '@/features/update/update'
 
 export type Theme = 'light' | 'dark' | 'system'
 /** Habillage de l'interface : « Papier et encre » (par défaut) ou « Wii » (rond, brillant, flottant). */
@@ -21,6 +22,8 @@ interface SettingsState {
   keyboard: KeyboardMode
   keyboardLayout: KeyboardLayoutSetting
   strokeCheck: StrokeCheck
+  /** Application Android : branche dont on installe les mises à jour (développement). */
+  updateBranch: string
   /** Dernier export de la sauvegarde (rappel sur l'Accueil). */
   lastBackupAt: number | null
   /** Rappel de sauvegarde masqué à cette date. */
@@ -34,6 +37,7 @@ interface SettingsState {
   setKeyboard: (keyboard: KeyboardMode) => void
   setKeyboardLayout: (keyboardLayout: KeyboardLayoutSetting) => void
   setStrokeCheck: (strokeCheck: StrokeCheck) => void
+  setUpdateBranch: (updateBranch: string) => void
   markBackedUp: (at: number) => void
   dismissBackupReminder: (at: number) => void
   setOnboarded: () => void
@@ -52,6 +56,7 @@ export const useSettingsStore = create<SettingsState>()(
       keyboard: 'app',
       keyboardLayout: 'auto',
       strokeCheck: 'char',
+      updateBranch: DEFAULT_BRANCH,
       lastBackupAt: null,
       backupReminderDismissedAt: null,
       onboarded: false,
@@ -62,6 +67,7 @@ export const useSettingsStore = create<SettingsState>()(
       setKeyboard: (keyboard) => set({ keyboard }),
       setKeyboardLayout: (keyboardLayout) => set({ keyboardLayout }),
       setStrokeCheck: (strokeCheck) => set({ strokeCheck }),
+      setUpdateBranch: (updateBranch) => set({ updateBranch }),
       markBackedUp: (at) => set({ lastBackupAt: at }),
       dismissBackupReminder: (at) => set({ backupReminderDismissedAt: at }),
       setOnboarded: () => set({ onboarded: true }),
