@@ -5,17 +5,19 @@ interface SwitchProps {
   description?: string
   checked: boolean
   onChange: (checked: boolean) => void
+  disabled?: boolean
 }
 
 /** Réglage oui / non à effet immédiat ; toute la ligne est la cible. */
-export function Switch({ label, description, checked, onChange }: SwitchProps) {
+export function Switch({ label, description, checked, onChange, disabled }: SwitchProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="flex min-h-14 w-full items-center justify-between gap-4 text-left"
+      className="flex min-h-14 w-full items-center justify-between gap-4 text-left disabled:opacity-60"
     >
       <span>
         <span className="block font-semibold">{label}</span>

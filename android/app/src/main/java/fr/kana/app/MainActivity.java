@@ -10,9 +10,10 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Plugins locaux (vibrations en mode silencieux, mise à jour), enregistrés avant le démarrage du pont.
+        // Plugins locaux (vibrations en mode silencieux, mise à jour, voix), enregistrés avant le démarrage du pont.
         registerPlugin(KanaHapticsPlugin.class);
         registerPlugin(KanaUpdaterPlugin.class);
+        registerPlugin(KanaVoicePlugin.class);
         super.onCreate(savedInstanceState);
     }
 

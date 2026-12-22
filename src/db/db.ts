@@ -18,6 +18,8 @@ export interface AnswerRecord {
   revealed: boolean
   /** Stage 6 : mot dont ce kana faisait partie (une ligne par kana distinct du mot). */
   wordId?: string
+  /** Réponse fausse : kana donné à la place (duels de faux jumeaux). Champ non indexé, sans nouvelle version. */
+  confusedWith?: string
 }
 
 /** Liste de kana composée par l'utilisateur. */
@@ -34,6 +36,9 @@ export interface AutoState {
   profileId: number
   script: PathScript
   unlockedGroups: number
+  /** Test de niveau : premières lignes du parcours validées, et quand. */
+  placedGroups?: number
+  placedAt?: number
 }
 
 /** Un tracé terminé dans l'exercice d'écriture (niveaux 2 · calque et 3 · de mémoire). */

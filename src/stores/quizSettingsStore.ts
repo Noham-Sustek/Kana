@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { PathScript, Script } from '@/data/kana'
+import type { WordTheme } from '@/data/wordThemes'
 import { DEFAULT_SENTENCE_SOURCES, type SentenceFilter, type SentenceSource } from '@/features/quiz/questions'
 import { migrateStage } from '@/features/quiz/stages'
 import type { DrawingCheck, StageId } from '@/features/quiz/types'
@@ -20,6 +21,8 @@ interface QuizSettingsState {
   sentenceFilter: SentenceFilter
   /** Sources des phrases des stages 8 et 9 (session libre) ; au moins une. */
   sentenceSources: SentenceSource[]
+  /** Thèmes de mots des stages 6 et 7 (session libre) ; vide = tous les mots qui s'écrivent avec les kana cochés. */
+  wordThemes: WordTheme[]
   /** Groupes prédéfinis cochés (ids de KANA_GROUPS). */
   groupIds: string[]
   /** Listes personnalisées cochées (ids Dexie). */
@@ -36,6 +39,7 @@ interface QuizSettingsState {
   setStage: (stage: StageId) => void
   setSentenceFilter: (filter: SentenceFilter) => void
   setSentenceSources: (sources: SentenceSource[]) => void
+  setWordThemes: (themes: WordTheme[]) => void
   setGroupsSelected: (ids: string[], selected: boolean) => void
   toggleCustomGroup: (id: number) => void
   setQuestionCount: (n: number) => void
@@ -52,6 +56,7 @@ export const useQuizSettingsStore = create<QuizSettingsState>()(
       stage: 1,
       sentenceFilter: 'all',
       sentenceSources: [...DEFAULT_SENTENCE_SOURCES],
+      wordThemes: [],
       groupIds: ['hiragana-a'],
       customGroupIds: [],
       questionCount: 20,
@@ -64,6 +69,7 @@ export const useQuizSettingsStore = create<QuizSettingsState>()(
       setStage: (stage) => set({ stage }),
       setSentenceFilter: (sentenceFilter) => set({ sentenceFilter }),
       setSentenceSources: (sentenceSources) => set({ sentenceSources }),
+      setWordThemes: (wordThemes) => set({ wordThemes }),
       setGroupsSelected: (ids, selected) =>
         set((s) => ({
           groupIds: selected ? [...new Set([...s.groupIds, ...ids])] : s.groupIds.filter((id) => !ids.includes(id)),

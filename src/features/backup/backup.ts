@@ -62,13 +62,17 @@ const isAnswer = (r: Rec) =>
   isNum(r.responseMs) &&
   isNum(r.answeredAt) &&
   isBool(r.revealed) &&
-  (r.wordId === undefined || isStr(r.wordId))
+  (r.wordId === undefined || isStr(r.wordId)) &&
+  (r.confusedWith === undefined || isStr(r.confusedWith))
 
 const isCustomGroup = (r: Rec) =>
   isInt(r.id) && isInt(r.profileId) && isStr(r.name) && Array.isArray(r.kanaIds) && r.kanaIds.every(isStr) && isNum(r.createdAt)
 
 const isAutoState = (r: Rec) =>
-  isInt(r.profileId) && (r.script === 'hiragana' || r.script === 'katakana' || r.script === 'mixed') && isInt(r.unlockedGroups)
+  isInt(r.profileId) && (r.script === 'hiragana' || r.script === 'katakana' || r.script === 'mixed') &&
+  isInt(r.unlockedGroups) &&
+  (r.placedGroups === undefined || isInt(r.placedGroups)) &&
+  (r.placedAt === undefined || isNum(r.placedAt))
 
 const isWritingResult = (r: Rec) =>
   isInt(r.id) &&

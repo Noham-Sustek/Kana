@@ -1,5 +1,6 @@
 import { KANA, type KanaGroup } from '@/data/kana'
 import { cardKey, isMastered, type Progress } from '@/engine/scheduler'
+import { WORD_THEME_LABELS, type WordTheme } from '@/data/wordThemes'
 import type { SentenceFilter, SentenceSource } from '@/features/quiz/questions'
 import { stagePresentation } from '@/features/quiz/stages'
 import type { StageId } from '@/features/quiz/types'
@@ -9,8 +10,8 @@ export const isSentenceStage = (stage: StageId) => stage === 8 || stage === 9
 export const isDrawStage = (stage: StageId) => stage === 5 || stage === 7
 
 /** Options de la session libre qui s'appliquent à l'exercice : on ne montre que celles-là. */
-export function applicableOptions(stage: StageId): { drawingCheck: boolean; sentences: boolean } {
-  return { drawingCheck: isDrawStage(stage), sentences: isSentenceStage(stage) }
+export function applicableOptions(stage: StageId): { drawingCheck: boolean; sentences: boolean; words: boolean } {
+  return { drawingCheck: isDrawStage(stage), sentences: isSentenceStage(stage), words: isWordStage(stage) }
 }
 
 const plural = (n: number, word: string, plural = `${word}s`) => `${n} ${n > 1 ? plural : word}`
@@ -88,6 +89,7 @@ export interface FreeSessionInput {
   sentenceCount: number
   sentenceFilter: SentenceFilter
   sentenceSources: readonly SentenceSource[]
+  wordThemes: readonly WordTheme[]
   questionCount: number
 }
 
@@ -96,7 +98,7 @@ export function startDetail(i: FreeSessionInput): string {
   const scope = isSentenceStage(i.stage)
     ? sentenceSourceLabel(i.sentenceFilter, i.sentenceSources)
     : isWordStage(i.stage)
-      ? plural(i.wordCount, 'mot')
+      ? [...i.wordThemes.map((t) => WORD_THEME_LABELS[t]), plural(i.wordCount, 'mot')].join(', ')
       : `${i.poolSize} kana`
   return `${scope} · ${i.questionCount} questions`
 }
@@ -105,6 +107,7 @@ export function startDetail(i: FreeSessionInput): string {
 export function unavailableReason(i: FreeSessionInput): string | null {
   // Les répliques d'anime ne dépendent pas des kana choisis.
   if (isSentenceStage(i.stage) && i.sentenceSources.includes('anime')) return null
+  if (isWordStage(i.stage) && i.wordThemes.length > 0) return null
   if (i.poolSize === 0) return 'Choisissez au moins une ligne ou une liste.'
   if (isWordStage(i.stage) && i.wordCount === 0) return 'Aucun mot ne s’écrit avec ces kana : ajoutez des lignes.'
   if (isSentenceStage(i.stage) && i.sentenceCount === 0) {

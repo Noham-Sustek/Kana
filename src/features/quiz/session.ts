@@ -1,6 +1,8 @@
+import { getKana, kanaOfScript } from '@/data/kana'
 import type { NewAnswer } from '@/db/answers'
 import { diagnoseReading } from '@/features/quiz/diagnosis'
 import { checkAnswer } from '@/features/quiz/questions'
+import { normalizeRomaji } from '@/features/quiz/reading'
 import type { Question, QuizOptions } from '@/features/quiz/types'
 
 // Machine à états d'une session de quiz, pure et sans effet de bord : le store
@@ -147,6 +149,16 @@ export function score(state: SessionState): { correct: number; total: number } {
   }
 }
 
+/** Kana donné à la place du bon : celui du choix touché, ou celui qui se lit comme la saisie (stage 4). */
+export function confusedKana(question: Question, given: string | undefined): string | undefined {
+  if (given === undefined) return undefined
+  if (question.kind === 'choice') return given
+  if (question.stage !== 4) return undefined
+  const target = getKana(question.kanaIds[0]!)
+  const typed = normalizeRomaji(given)
+  return target && kanaOfScript(target.script).find((k) => k.id !== target.id && k.romaji.includes(typed))?.id
+}
+
 /**
  * Lignes à enregistrer en base pour un résultat (une par kana évalué). Saisie fausse : seuls
  * les kana mal lus comptent faux (`diagnoseReading`), une erreur sur un mot ne pénalise pas
@@ -157,6 +169,7 @@ export function toAnswerRecords(question: Question, outcome: Outcome, answeredAt
     question.kind === 'input' && !outcome.correct && !outcome.revealed && outcome.given !== undefined
       ? diagnoseReading(question.reading, outcome.given)
       : null
+  const confusedWith = confusedKana(question, outcome.given)
   return question.kanaIds.map((kanaId) => ({
     kanaId,
     stage: question.stage,
@@ -165,5 +178,6 @@ export function toAnswerRecords(question: Question, outcome: Outcome, answeredAt
     answeredAt,
     revealed: outcome.revealed,
     ...('wordId' in question && question.wordId ? { wordId: question.wordId } : {}),
+    ...(confusedWith ? { confusedWith } : {}),
   }))
 }

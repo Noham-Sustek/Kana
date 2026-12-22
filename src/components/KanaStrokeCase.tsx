@@ -1,6 +1,6 @@
 import { StrokeOrderAnimation } from '@/components/StrokeOrderAnimation'
 import type { Kana } from '@/data/kana'
-import { isWritable, strokesOf } from '@/data/strokes'
+import { writingModel } from '@/data/strokes'
 
 interface KanaStrokeCaseProps {
   kana: Kana
@@ -8,17 +8,17 @@ interface KanaStrokeCaseProps {
   replay: number
 }
 
-/** Case de la fiche : ordre des traits animé (kana d'un caractère), sinon le kana seul.
+/** Case de la fiche : ordre des traits animé, sinon le kana seul.
  *  Chargée en différé pour garder les tracés hors du bundle principal. */
 export function KanaStrokeCase({ kana, replay }: KanaStrokeCaseProps) {
-  const strokes = isWritable(kana) ? strokesOf(kana.char) : undefined
-  if (!strokes) return <KanaPlainCase char={kana.char} />
-  return <StrokeOrderAnimation key={replay} strokes={strokes} />
+  const model = writingModel(kana.char)
+  if (!model) return <KanaPlainCase char={kana.char} />
+  return <StrokeOrderAnimation key={replay} strokes={model.strokes} box={model.box} />
 }
 
-/** Nombre de traits d'un kana d'un caractère, `null` sinon. */
+/** Nombre de traits d'un kana, `null` s'il n'a pas de modèle. */
 export function strokeCountOf(kana: Kana): number | null {
-  return isWritable(kana) ? (strokesOf(kana.char)?.length ?? null) : null
+  return writingModel(kana.char)?.strokes.length ?? null
 }
 
 export function KanaPlainCase({ char }: { char: string }) {

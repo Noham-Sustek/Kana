@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import type { PathScript } from '@/data/kana'
 import { loadProfileAnswers } from '@/db/answers'
-import { loadAnswersForScript, loadUnlockedGroups } from '@/db/autoState'
+import { loadAnswersForScript, loadKnownKana, loadUnlockedGroups } from '@/db/autoState'
+import { isAcquired } from '@/engine/scheduler'
 import { pathView, streakView, type PathView, type StreakView } from '@/features/home/home'
 import { createAutoContext } from '@/features/quiz/auto'
 import type { StageId } from '@/features/quiz/types'
@@ -19,6 +20,8 @@ export interface HomeData {
   firstAnswerAt: number | undefined
   path: PathView
   weak: KanaStat[]
+  /** Il reste des lignes à valider : le test de niveau a un intérêt. */
+  canPlace: boolean
 }
 
 /** Données de l'Accueil pour le profil actif (en direct) ; `undefined` pendant le chargement. */
@@ -29,6 +32,7 @@ export function useHome(script: PathScript, stages: StageId[]): HomeData | undef
       all: await loadProfileAnswers(profileId),
       scriptHistory: await loadAnswersForScript(profileId, script),
       unlocked: await loadUnlockedGroups(profileId, script),
+      known: await loadKnownKana(profileId),
     }),
     [profileId, script],
   )
@@ -38,9 +42,10 @@ export function useHome(script: PathScript, stages: StageId[]): HomeData | undef
     if (!data) return undefined
     const now = Date.now()
     const streak = computeStreak(data.all, now)
-    const ctx = createAutoContext(script, stages, data.scriptHistory, data.unlocked)
+    const ctx = createAutoContext(script, stages, data.scriptHistory, data.unlocked, data.known)
     const hasHistory = data.all.length > 0
     return {
+      canPlace: !ctx.path.every((g) => g.kanaIds.every((id) => isAcquired(ctx.progress, id, stages))),
       streak: streakView(data.all, streak, now),
       doneToday: streak.today,
       hasHistory,

@@ -5,8 +5,8 @@ import type { StrokeFault } from '@/features/writing/strokeMatch'
 /** Lentille Écriture : 0 = jamais tracé, 1 = calque réussi, 2 = de mémoire réussi. */
 export type WritingLevelReached = 0 | 1 | 2
 
-/** Lignes exercées en écriture (les yōon s'écrivent avec des kana déjà travaillés seuls). */
-export const WRITABLE_KINDS: readonly GroupKind[] = ['gojuon', 'dakuten', 'handakuten']
+/** Lignes exercées en écriture : toutes (きゃ, ティ se tracent dans une seule case). */
+export const WRITABLE_KINDS: readonly GroupKind[] = ['gojuon', 'dakuten', 'handakuten', 'yoon', 'extended']
 
 /** Durée moyenne d'un kana dans l'exercice (observer, calque, de mémoire), pour l'estimation. */
 const SECONDS_PER_KANA = 45

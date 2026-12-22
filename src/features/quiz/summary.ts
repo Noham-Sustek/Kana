@@ -8,12 +8,14 @@ import { jp, t, type Line } from '@/lib/segments'
 
 // Récapitulatif de fin de session (docs/design/components/FinDeSession). Pur.
 
-/** Session du jour (parcours), Révision ciblée (kana choisis, mode auto), Session libre (un exercice). */
-export type SessionKind = 'daily' | 'targeted' | 'free'
+/** Session du jour (parcours), Révision ciblée (kana choisis, mode auto), Session libre (un exercice), Duels, Test de niveau. */
+export type SessionKind = 'daily' | 'targeted' | 'free' | 'duel' | 'placement'
 
 export function sessionTitle(kind: SessionKind, stage: StageId | undefined): string {
   if (kind === 'daily') return 'Session du jour'
   if (kind === 'targeted') return 'Révision ciblée'
+  if (kind === 'duel') return 'Duels'
+  if (kind === 'placement') return 'Test de niveau'
   return stage ? `Session libre · ${stagePresentation(stage).name}` : 'Session libre'
 }
 

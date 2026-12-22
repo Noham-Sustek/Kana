@@ -10,9 +10,8 @@ import { StrokeOrderAnimation } from '@/components/StrokeOrderAnimation'
 import { WritingComparison } from '@/components/WritingComparison'
 import { WritingPad, type WritingResult } from '@/components/WritingPad'
 import { getGroup, getKana, groupGlyph, kanaOfScript, type Kana } from '@/data/kana'
-import { isWritable, strokesOf } from '@/data/strokes'
+import { isWritable, writingModel, type WritingModel } from '@/data/strokes'
 import { recordWritingResult } from '@/db/writing'
-import type { Point } from '@/features/writing/geometry'
 import { FAULT_LABELS, isWritingSuccess, strokeNote } from '@/features/writing/progress'
 import { haptic } from '@/lib/haptic'
 import { useUiStyle } from '@/lib/useUiStyle'
@@ -42,9 +41,9 @@ export function WritingExercisePage() {
   const [revealedChar, setRevealedChar] = useState(false)
   const reload = useUiStyle() === 'reload'
 
-  if (!kana || !isWritable(kana)) return <Navigate to="/kana?lens=ecriture" replace />
+  const model = kana && writingModel(kana.char)
+  if (!kana || !model) return <Navigate to="/kana?lens=ecriture" replace />
 
-  const strokes = strokesOf(kana.char)!
   const group = getGroup(kana.groupId)!
   const inLine = group.kanaIds.indexOf(kana.id)
   const siblings = kanaOfScript(kana.script).filter(isWritable)
@@ -113,12 +112,12 @@ export function WritingExercisePage() {
       )}
 
       {level === 1 ? (
-        <ObserveStep key={kana.id} strokes={strokes} onPractice={() => changeLevel(2)} />
+        <ObserveStep key={kana.id} model={model} onPractice={() => changeLevel(2)} />
       ) : (
         <PracticeStep
           key={`${kana.id}-${level}`}
           kana={kana}
-          strokes={strokes}
+          model={model}
           level={level}
           next={next}
           onDone={() => setRevealedChar(true)}
@@ -131,7 +130,7 @@ export function WritingExercisePage() {
   )
 }
 
-function ObserveStep({ strokes, onPractice }: { strokes: Point[][]; onPractice: () => void }) {
+function ObserveStep({ model: { strokes, box }, onPractice }: { model: WritingModel; onPractice: () => void }) {
   // null : tous les traits à la suite ; sinon, un trait à la fois.
   const [step, setStep] = useState<number | null>(null)
   const [replay, setReplay] = useState(0)
@@ -140,7 +139,7 @@ function ObserveStep({ strokes, onPractice }: { strokes: Point[][]; onPractice: 
   return (
     <>
       <div className={`mt-4 ${PAD_WIDTH}`}>
-        <StrokeOrderAnimation key={`${step}-${replay}`} strokes={strokes} step={step ?? undefined} />
+        <StrokeOrderAnimation key={`${step}-${replay}`} strokes={strokes} box={box} step={step ?? undefined} />
       </div>
       <p className="mt-2.5 text-center text-[12.5px] leading-4 font-semibold text-ink-muted" aria-live="polite">
         {step === null ? `Ordre des traits · ${count} trait${count > 1 ? 's' : ''}` : `Trait ${step + 1} sur ${count}`}
@@ -178,7 +177,7 @@ function ObserveStep({ strokes, onPractice }: { strokes: Point[][]; onPractice: 
 
 interface PracticeStepProps {
   kana: Kana
-  strokes: Point[][]
+  model: WritingModel
   level: 2 | 3
   next: Kana | undefined
   onDone: () => void
@@ -187,7 +186,7 @@ interface PracticeStepProps {
   onNextKana: () => void
 }
 
-function PracticeStep({ kana, strokes, level, next, onDone, onRetry, onNextLevel, onNextKana }: PracticeStepProps) {
+function PracticeStep({ kana, model: { strokes, box }, level, next, onDone, onRetry, onNextLevel, onNextKana }: PracticeStepProps) {
   const [result, setResult] = useState<WritingResult | null>(null)
   const [attempt, setAttempt] = useState(0)
   const strokeCheck = useSettingsStore((s) => s.strokeCheck)
@@ -222,6 +221,7 @@ function PracticeStep({ kana, strokes, level, next, onDone, onRetry, onNextLevel
           <WritingComparison
             drawn={result.drawn}
             model={strokes}
+            box={box}
             ok={success}
             faulty={result.faults?.flatMap((f, i) => (f ? [i] : []))}
           />
@@ -229,6 +229,7 @@ function PracticeStep({ kana, strokes, level, next, onDone, onRetry, onNextLevel
           <WritingPad
             key={attempt}
             strokes={strokes}
+            box={box}
             mode={level === 2 ? 'trace' : 'free'}
             // Calque : trait par trait (il se fixe sur le modèle) ; de mémoire : selon le réglage.
             check={level === 2 ? 'stroke' : strokeCheck}

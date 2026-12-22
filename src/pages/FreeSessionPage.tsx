@@ -8,6 +8,7 @@ import { SegmentedControl } from '@/components/SegmentedControl'
 import { Sheet } from '@/components/Sheet'
 import { Switch } from '@/components/Switch'
 import { GROUP_KIND_LABELS, KANA_GROUPS, groupGlyph, groupsOfScript, type GroupKind, type Script } from '@/data/kana'
+import { WORD_THEMES, WORD_THEME_LABELS } from '@/data/wordThemes'
 import {
   SENTENCE_SOURCE_LABELS,
   applicableOptions,
@@ -74,10 +75,11 @@ export function FreeSessionPage() {
   const input: FreeSessionInput = {
     stage,
     poolSize: pool.length,
-    wordCount: isWordStage(stage) ? wordsForPool(pool).length : 0,
+    wordCount: isWordStage(stage) ? wordsForPool(pool, settings.wordThemes).length : 0,
     sentenceCount: isSentenceStage(stage) ? sentencesForPool(pool, settings.sentenceFilter, settings.sentenceSources).length : 0,
     sentenceFilter: settings.sentenceFilter,
     sentenceSources: settings.sentenceSources,
+    wordThemes: settings.wordThemes,
     questionCount: settings.questionCount,
   }
   const reason = unavailableReason(input)
@@ -93,7 +95,15 @@ export function FreeSessionPage() {
   const start = () => {
     if (reason) return
     startSession(
-      generateQuestions(stage, pool, settings.questionCount, Math.random, settings.sentenceFilter, settings.sentenceSources),
+      generateQuestions(
+        stage,
+        pool,
+        settings.questionCount,
+        Math.random,
+        settings.sentenceFilter,
+        settings.sentenceSources,
+        settings.wordThemes,
+      ),
       { retry: settings.retry, timerSeconds: settings.timerSeconds, drawingCheck: settings.drawingCheck },
     )
     navigate('/learn/quiz', { state: { from: '/learn/libre' } })
@@ -134,6 +144,34 @@ export function FreeSessionPage() {
       </div>
       {open === 'options' && (
         <div className="mt-3.5 flex flex-col gap-3.5 pb-2">
+          {applicable.words && (
+            <Field label="Mots">
+              <div role="group" aria-label="Mots" className="flex flex-wrap gap-2">
+                <Chip state={settings.wordThemes.length === 0 ? 'on' : 'off'} onClick={() => settings.setWordThemes([])}>
+                  Tous
+                </Chip>
+                {WORD_THEMES.map((theme) => {
+                  const on = settings.wordThemes.includes(theme)
+                  return (
+                    <Chip
+                      key={theme}
+                      state={on ? 'on' : 'off'}
+                      onClick={() =>
+                        settings.setWordThemes(WORD_THEMES.filter((t) => settings.wordThemes.includes(t) !== (t === theme)))
+                      }
+                    >
+                      {WORD_THEME_LABELS[theme]}
+                    </Chip>
+                  )
+                })}
+              </div>
+              <p className="mt-1.5 text-[13px] leading-[18px] text-ink-muted">
+                {settings.wordThemes.length === 0
+                  ? 'Tous les mots qui s’écrivent avec les kana choisis.'
+                  : 'Un thème mêle tous les kana, même ceux que vous n’avez pas choisis.'}
+              </p>
+            </Field>
+          )}
           {applicable.sentences && (
             <>
               <Field label="Phrases">

@@ -20,9 +20,41 @@ export function strokesOf(char: string): Point[][] | undefined {
   return strokes
 }
 
-/** Les exercices portent sur les kana d'un seul caractère (les yōon s'écrivent avec deux kana déjà travaillés). */
+/** Modèle d'écriture d'un kana : ses traits, dans une case carrée de `box` unités de côté. */
+export interface WritingModel {
+  strokes: Point[][]
+  box: number
+}
+
+// Kana de deux caractères (きゃ, ティ) dans une seule case : le premier en taille normale, le second petit,
+// en bas à droite. La case est plus grande en unités, ce qui garde au premier ses tolérances de tracé.
+const PAIR_BOX = 182
+const PAIR_FIRST: readonly [x: number, y: number] = [0, 32]
+const PAIR_SECOND: readonly [x: number, y: number] = [104, 66]
+const PAIR_SMALL_SCALE = 0.68
+
+const models = new Map<string, WritingModel | undefined>()
+
+/** Modèle d'un kana d'un ou deux caractères, ou `undefined` s'il n'est pas dans les données. */
+export function writingModel(char: string): WritingModel | undefined {
+  if (!models.has(char)) models.set(char, buildModel(char))
+  return models.get(char)
+}
+
+function buildModel(char: string): WritingModel | undefined {
+  const [first, second, ...rest] = [...char]
+  const a = first ? strokesOf(first) : undefined
+  if (!a) return undefined
+  if (!second) return { strokes: a, box: STROKE_VIEWBOX }
+  const b = strokesOf(SMALL_TO_FULL[second] ?? '')
+  if (!b || rest.length > 0) return undefined
+  const place = (strokes: Point[][], [dx, dy]: readonly [number, number], k: number) =>
+    strokes.map((s) => s.map(([x, y]): Point => [dx + x * k, dy + y * k]))
+  return { strokes: [...place(a, PAIR_FIRST, 1), ...place(b, PAIR_SECOND, PAIR_SMALL_SCALE)], box: PAIR_BOX }
+}
+
 export function isWritable(kana: Kana): boolean {
-  return [...kana.char].length === 1 && raw[kana.char] !== undefined
+  return writingModel(kana.char) !== undefined
 }
 
 // Dessin dans le quiz : chaque caractère a sa propre case, un petit kana s'y

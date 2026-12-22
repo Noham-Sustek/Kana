@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { getKana } from '@/data/kana'
-import { generateQuestions } from '@/features/quiz/questions'
+import { generateQuestions, kanaQuestion } from '@/features/quiz/questions'
 import { seededRng } from '@/features/quiz/random'
 import {
+  confusedKana,
   nextQuestion,
   revealAnswer,
   score,
@@ -113,5 +114,19 @@ describe('session', () => {
     expect(ok.state.status).toBe('correct')
     expect(ok.outcome?.responseMs).toBe(5000)
     expect(score(ok.state)).toEqual({ correct: 1, total: 2 })
+  })
+})
+
+describe('confusedKana', () => {
+  it('retrouve le kana donné à la place du bon', () => {
+    const shi = getKana('k-shi')!
+    const typed = kanaQuestion(4, shi, [], Math.random)
+    expect(confusedKana(typed, ' TSU')).toBe('k-tsu')
+    expect(confusedKana(typed, 'xyz')).toBeUndefined()
+    expect(confusedKana(typed, undefined)).toBeUndefined()
+    const choice = kanaQuestion(1, shi, [], Math.random)
+    expect(confusedKana(choice, 'k-tsu')).toBe('k-tsu')
+    const [record] = toAnswerRecords(choice, { correct: false, responseMs: 1, revealed: false, given: 'k-tsu' }, 1)
+    expect(record).toMatchObject({ kanaId: 'k-shi', confusedWith: 'k-tsu' })
   })
 })
