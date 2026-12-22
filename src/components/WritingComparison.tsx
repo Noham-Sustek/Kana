@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 import { KanaGuideLines } from '@/components/KanaGuideLines'
 import { STROKE_VIEWBOX } from '@/data/strokes'
-import { toSvgPoints, type Point } from '@/features/writing/geometry'
+import { inkWidth, toSvgPoints, type Point } from '@/features/writing/geometry'
 
-const INK_WIDTH = 4.5
 
 interface WritingComparisonProps {
   /** Traits dessinés par l'utilisateur, tels quels. */
   drawn: Point[][]
   model: Point[][]
+  /** Côté de la case, en unités du modèle. */
+  box?: number
   /** Tracé réussi : contour vert autour de « Votre tracé ». */
   ok?: boolean
   /** Rangs des traits faux (vérification à la fin) : marqués des deux côtés. */
@@ -16,23 +17,25 @@ interface WritingComparisonProps {
 }
 
 /** Tracé de l'utilisateur et modèle côte à côte, dans le même repère. */
-export function WritingComparison({ drawn, model, ok = false, faulty = [] }: WritingComparisonProps) {
+export function WritingComparison({ drawn, model, box = STROKE_VIEWBOX, ok = false, faulty = [] }: WritingComparisonProps) {
   const bad = (i: number) => faulty.includes(i)
+  const k = box / STROKE_VIEWBOX
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Panel label="Votre tracé" frame={ok ? 'border-2 border-correct' : undefined}>
+      <Panel box={box} label="Votre tracé" frame={ok ? 'border-2 border-correct' : undefined}>
         {drawn.map((points, i) => (
           <polyline key={i} points={toSvgPoints(points)} className={bad(i) ? 'stroke-error' : 'stroke-ink'} />
         ))}
       </Panel>
       <Panel
+        box={box}
         label="Modèle"
         overlay={model.map((points, i) => {
           const [x, y] = points[0]!
           return (
             <g key={i}>
-              <circle cx={x} cy={y} r={2.2} className="fill-accent" />
-              <text x={x - 4} y={y - 3} fontSize={7} textAnchor="end" className="fill-accent font-sans font-semibold">
+              <circle cx={x} cy={y} r={2.2 * k} className="fill-accent" />
+              <text x={x - 4 * k} y={y - 3 * k} fontSize={7 * k} textAnchor="end" className="fill-accent font-sans font-semibold">
                 {i + 1}
               </text>
             </g>
@@ -48,11 +51,13 @@ export function WritingComparison({ drawn, model, ok = false, faulty = [] }: Wri
 }
 
 function Panel({
+  box,
   label,
   children,
   overlay,
   frame = 'border-[1.5px] border-ink',
 }: {
+  box: number
   label: string
   children: ReactNode
   overlay?: ReactNode
@@ -61,13 +66,13 @@ function Panel({
   return (
     <figure>
       <svg
-        viewBox={`0 0 ${STROKE_VIEWBOX} ${STROKE_VIEWBOX}`}
+        viewBox={`0 0 ${box} ${box}`}
         className={`aspect-square w-full rounded-sm bg-paper-raised ${frame}`}
         role="img"
         aria-label={label}
       >
-        <KanaGuideLines />
-        <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={INK_WIDTH}>
+        <KanaGuideLines box={box} />
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={inkWidth(box)}>
           {children}
         </g>
         {overlay}

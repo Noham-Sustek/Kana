@@ -10,6 +10,8 @@ import { SessionProgress } from '@/components/SessionProgress'
 import { UnlockCelebration } from '@/components/UnlockCelebration'
 import { getKana, groupGlyph } from '@/data/kana'
 import { loadProfileAnswers } from '@/db/answers'
+import { loadKnownKana } from '@/db/autoState'
+import { placementResult } from '@/features/quiz/placement'
 import { buildProgress } from '@/engine/scheduler'
 import { pathView } from '@/features/home/home'
 import { generateQuestions } from '@/features/quiz/questions'
@@ -43,14 +45,25 @@ export function QuizSummary({ session }: { session: SessionState }) {
 }
 
 function Recap({ session }: { session: SessionState }) {
-  const { start, startAuto, quit, autoParams, auto, profileId } = useQuizSessionStore()
+  const { start, startAuto, startDuel, startPlacement, quit, autoParams, auto, duel, placement, profileId } = useQuizSessionStore()
   const settings = useQuizSettingsStore()
   const pool = useQuizPool()
   const navigate = useNavigate()
   const origin = useQuizOrigin()
   const answers = useLiveQuery(() => loadProfileAnswers(profileId), [profileId])
 
-  const kind: SessionKind = autoParams ? (autoParams.kanaIds ? 'targeted' : 'daily') : 'free'
+  const known = useLiveQuery(() => loadKnownKana(profileId), [profileId])
+
+  const kind: SessionKind = placement
+    ? 'placement'
+    : duel
+      ? 'duel'
+      : autoParams
+        ? autoParams.kanaIds
+          ? 'targeted'
+          : 'daily'
+        : 'free'
+  const placed = placement ? placementResult(placement) : null
   const stage = session.questions[0]?.stage
   const title = sessionTitle(kind, stage)
   const { correct, total } = score(session)
@@ -59,24 +72,29 @@ function Recap({ session }: { session: SessionState }) {
   const path = kind === 'daily' && auto ? pathView(auto.path, auto.unlocked, auto.progress, auto.stages, true) : null
 
   const progress = useMemo(() => {
-    if (!answers) return null
+    if (!answers || !known) return null
     const fromSession = answers.filter((a) => a.answeredAt >= session.startedAt)
     return {
       gains: masteryGains(
-        buildProgress(answers.filter((a) => a.answeredAt < session.startedAt)),
-        buildProgress(answers),
+        buildProgress(
+          answers.filter((a) => a.answeredAt < session.startedAt),
+          known.filter((k) => k.at < session.startedAt),
+        ),
+        buildProgress(answers, known),
         fromSession,
       ),
       streak: computeStreak(answers, Date.now()).current,
       extended: fromSession.length > 0 && extendedStreak(answers, session.startedAt),
     }
-  }, [answers, session.startedAt])
+  }, [answers, known, session.startedAt])
 
   const finish = () => {
     quit()
     navigate(origin, { replace: true })
   }
   const restart = () => {
+    if (placement) return void startPlacement(placement.script)
+    if (duel) return void startDuel(duel)
     if (autoParams) return void startAuto(autoParams)
     start(
       generateQuestions(
@@ -86,20 +104,23 @@ function Recap({ session }: { session: SessionState }) {
         Math.random,
         settings.sentenceFilter,
         settings.sentenceSources,
+        settings.wordThemes,
       ),
       { retry: settings.retry, timerSeconds: settings.timerSeconds, drawingCheck: settings.drawingCheck },
     )
   }
 
-  // Kana d'un caractère ratés : les tracer aide à ne plus les confondre.
+  // Kana ratés : les tracer aide à ne plus les confondre.
   const toTrace = missed
     .map((m) => m.kanaId)
-    .filter((id): id is string => id !== undefined && getKana(id)!.char.length === 1)
+    .filter((id): id is string => id !== undefined)
     .slice(0, 2)
   const againDetail =
     kind === 'daily' && path?.focus
       ? `Ligne ${groupGlyph(path.focus)} · ${session.plannedCount} questions`
-      : `${kind === 'free' && stage ? stagePresentation(stage).name : title} · ${session.plannedCount} questions`
+      : kind === 'placement'
+        ? 'Reprend à la première ligne à valider'
+        : `${kind === 'free' && stage ? stagePresentation(stage).name : title} · ${session.plannedCount} questions`
   const missedKanaIds = [...new Set(session.questions.filter((_, i) => !session.outcomes[i]?.correct).flatMap((q) => q.kanaIds))]
 
   return (
@@ -127,6 +148,15 @@ function Recap({ session }: { session: SessionState }) {
           {progress && <Stat value={`${progress.streak} j`} label={progress.extended ? 'Série · +1' : 'Série'} />}
         </dl>
       </section>
+
+      {placed && (
+        <p className="mt-5 rounded-md border-[1.5px] border-ink bg-paper-raised p-3.5 text-[14.5px] leading-5">
+          <strong className="block font-semibold">
+            <SegmentText line={placed.headline} />
+          </strong>
+          <SegmentText line={placed.detail} />
+        </p>
+      )}
 
       {progress && (progress.gains.length > 0 || path) && (
         <>
@@ -210,7 +240,7 @@ function Recap({ session }: { session: SessionState }) {
               onClick={() => navigate(`/writing/${toTrace[0]}`)}
             />
           )}
-          <ActionItem title={[t('Encore une session')]} detail={againDetail} onClick={restart} />
+          <ActionItem title={[t(kind === 'placement' ? 'Refaire le test' : 'Encore une session')]} detail={againDetail} onClick={restart} />
         </ul>
       </section>
 

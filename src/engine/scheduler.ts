@@ -35,6 +35,8 @@ export const SLOW_QUALITY = 0.4
 export const MASTERY_ALPHA = 0.35
 /** Seuil de maîtrise d'une carte (≈ 4 réponses justes et rapides d'affilée depuis zéro). */
 export const MASTERY_THRESHOLD = 0.8
+/** Maîtrise d'un kana validé au test de niveau : acquis, mais une erreur suffit à le remettre en jeu. */
+const KNOWN_MASTERY = 0.85
 /** Part des kana actifs à maîtriser pour débloquer le groupe suivant. */
 export const UNLOCK_RATIO = 0.8
 
@@ -151,9 +153,43 @@ export function applyAnswers(progress: Progress, events: readonly AnswerEvent[])
   return next
 }
 
-/** Progression reconstituée à partir de l'historique complet des réponses. */
-export function buildProgress(events: readonly AnswerEvent[]): Map<string, CardState> {
-  return applyAnswers(new Map(), [...events].sort((a, b) => a.answeredAt - b.answeredAt))
+/** Kana validé par un test de niveau à l'instant `at`. */
+export interface KnownKana {
+  kanaId: string
+  at: number
+}
+
+/** Carte de lecture d'un kana validé au test : tout juste acquise, à revoir le lendemain. */
+function knownCard(at: number): CardState {
+  return {
+    reps: LEARNING_STEPS.length,
+    lapses: 0,
+    ease: INITIAL_EASE,
+    intervalMs: DAY,
+    lastAt: at,
+    dueAt: at + DAY,
+    mastery: KNOWN_MASTERY,
+    answers: 1,
+  }
+}
+
+/**
+ * Progression reconstituée à partir de l'historique complet des réponses. `known` : kana validés par un
+ * test de niveau, acquis en lecture à cette date ; les réponses suivantes font évoluer la carte comme une autre.
+ */
+export function buildProgress(events: readonly AnswerEvent[], known: readonly KnownKana[] = []): Map<string, CardState> {
+  const sorted = [...events].sort((a, b) => a.answeredAt - b.answeredAt)
+  let progress = new Map<string, CardState>()
+  let from = 0
+  for (const { kanaId, at } of [...known].sort((a, b) => a.at - b.at)) {
+    const to = sorted.findIndex((e, i) => i >= from && e.answeredAt > at)
+    const end = to === -1 ? sorted.length : to
+    if (end > from) progress = applyAnswers(progress, sorted.slice(from, end))
+    from = end
+    const key = cardKey(kanaId, 1)
+    if (!isMastered(progress.get(key))) progress.set(key, knownCard(at))
+  }
+  return applyAnswers(progress, sorted.slice(from))
 }
 
 // ---------------------------------------------------------------------------

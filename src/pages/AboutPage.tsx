@@ -10,6 +10,11 @@ const FONTS = [
   { name: 'Newsreader', copyright: '© 2020 The Newsreader Project Authors (Production Type)', license: './licenses/newsreader-OFL.txt' },
   { name: 'Figtree', copyright: '© 2022 The Figtree Project Authors (Erik Kennedy)', license: './licenses/figtree-OFL.txt' },
   { name: 'M PLUS Rounded 1c', copyright: '© 2016 The Rounded M+ Project Authors', license: './licenses/mplusrounded1c-OFL.txt' },
+  { name: 'Noto Sans JP', copyright: '© Google Inc.', license: './licenses/notosansjp-OFL.txt' },
+  { name: 'Shippori Mincho', copyright: '© 2021 The Shippori Mincho Project Authors', license: './licenses/shipporimincho-OFL.txt' },
+  { name: 'Yusei Magic', copyright: '© 2020 The Yusei Magic Project Authors', license: './licenses/yuseimagic-OFL.txt' },
+  { name: 'Dela Gothic One', copyright: '© 2020 The Dela Gothic Project Authors', license: './licenses/delagothicone-OFL.txt' },
+  { name: 'DotGothic16', copyright: '© 2020 The DotGothic16 Project Authors', license: './licenses/dotgothic16-OFL.txt' },
 ]
 
 export function AboutPage() {
@@ -125,7 +130,7 @@ export function AboutPage() {
           ))}
         </ul>
         <p className="mt-2 text-ink-muted">
-          Modification : Klee One est réduite aux seuls kana, Newsreader, Figtree et M PLUS Rounded 1c (style Wii) aux caractères latins.
+          Modifications : Klee One et les polices variées des exercices (Noto Sans JP, Shippori Mincho, M PLUS Rounded 1c, Yusei Magic, Dela Gothic One, DotGothic16) sont réduites aux seuls kana et renommées, Newsreader, Figtree et M PLUS Rounded 1c (style Wii) aux caractères latins.
         </p>
       </section>
     </>

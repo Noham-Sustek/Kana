@@ -13,6 +13,7 @@ import { toRomaji } from '@/features/quiz/reading'
 import { formatResponseTime } from '@/features/quiz/summary'
 import { FAMILIES, type StageFamily } from '@/features/quiz/stages'
 import { summarize } from '@/features/stats/stats'
+import { speak, useVoiceAvailable } from '@/lib/voice'
 import { WRITABLE_KINDS, writingStatus } from '@/features/writing/progress'
 
 // Les tracés KanjiVG restent hors du bundle principal.
@@ -31,6 +32,7 @@ export function KanaDetailPage() {
   const kana = getKana(kanaId)
   const touchStartX = useRef<number | null>(null)
   const [replay, setReplay] = useState(0)
+  const canSpeak = useVoiceAvailable()
 
   const group = kana ? getGroup(kana.groupId) : undefined
   const siblings = group?.kanaIds ?? []
@@ -65,7 +67,7 @@ export function KanaDetailPage() {
 
   const counterpart = counterpartOf(kana)
   const [primary, ...variants] = kana.romaji
-  const writable = WRITABLE_KINDS.includes(group.kind) && [...kana.char].length === 1
+  const writable = WRITABLE_KINDS.includes(group.kind)
 
   return (
     <div
@@ -112,7 +114,12 @@ export function KanaDetailPage() {
         )}
       </div>
 
-      <div className="mt-4 flex justify-center gap-2">
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {canSpeak && (
+          <Button variant="line" size="sm" fullWidth={false} icon="speaker" iconPosition="start" onClick={() => speak(kana.char)}>
+            Écouter
+          </Button>
+        )}
         {writable && (
           <Button variant="line" size="sm" fullWidth={false} icon="replay" iconPosition="start" onClick={() => setReplay((n) => n + 1)}>
             Rejouer
@@ -150,7 +157,8 @@ function KanaResults({ kana, writable }: { kana: Kana; writable: boolean }) {
   const [allWords, setAllWords] = useState(false)
 
   const own = useMemo(() => progress?.answers.filter((a) => a.kanaId === kana.id) ?? [], [progress, kana.id])
-  const mastery = useMemo(() => familyMastery(buildProgress(own), kana.id), [own, kana.id])
+  const known = useMemo(() => progress?.known.filter((k) => k.kanaId === kana.id) ?? [], [progress, kana.id])
+  const mastery = useMemo(() => familyMastery(buildProgress(own, known), kana.id), [own, known, kana.id])
   const stat = progress?.perKana.get(kana.id)
   const average = summarize(own).averageResponseMs
   const writing = progress?.writing.get(kana.id) ?? 0

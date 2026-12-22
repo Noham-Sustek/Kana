@@ -7,6 +7,7 @@ import { KANA_GROUPS, getKana, groupGlyph } from '@/data/kana'
 import { bestChronoScore, freeSessionLine, reviewDetail } from '@/features/learn/learn'
 import { useLearnHub } from '@/features/learn/useLearnHub'
 import { AUTO_STAGES } from '@/features/quiz/auto'
+import { duelDetail } from '@/features/quiz/duels'
 import { useCustomGroups } from '@/features/quiz/useQuizPool'
 import { useChronoSettingsStore } from '@/stores/chronoSettingsStore'
 import { useProfileStore } from '@/stores/profileStore'
@@ -39,6 +40,16 @@ export function LearnPage() {
     navigate('/learn/quiz', { state: { from: '/learn' } })
   }
 
+  const startDuel = useQuizSessionStore((s) => s.startDuel)
+  const duel = async () => {
+    await startDuel({
+      script: settings.autoScript === 'katakana' ? 'katakana' : 'hiragana',
+      questionCount: settings.questionCount,
+      options: { retry: settings.retry, timerSeconds: settings.timerSeconds, drawingCheck: settings.drawingCheck },
+    })
+    navigate('/learn/quiz', { state: { from: '/learn' } })
+  }
+
   // Écriture enchaînée : depuis la ligne en cours du parcours, kana après kana.
   const focus = hub?.focus
   const writingStart = focus?.kanaIds[0] ?? (settings.autoScript === 'katakana' ? 'k-a' : 'h-a')
@@ -60,6 +71,7 @@ export function LearnPage() {
         disabled={due.length === 0}
         onClick={startReview}
       />
+      <ActionCard icon="duel" title="Duels" detail={hub ? duelDetail(hub.duels) : ' '} disabled={!hub} onClick={duel} />
 
       <Overline>Lecture et écriture</Overline>
       <ActionCard

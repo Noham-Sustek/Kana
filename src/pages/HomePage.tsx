@@ -12,6 +12,7 @@ import { useHome } from '@/features/home/useHome'
 import { AUTO_STAGES } from '@/features/quiz/auto'
 import { downloadBackup } from '@/lib/backupFile'
 import { useStartDailySession } from '@/lib/useStartDailySession'
+import { useQuizSessionStore } from '@/stores/quizSessionStore'
 import { useQuizSettingsStore } from '@/stores/quizSettingsStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 
@@ -23,6 +24,11 @@ export function HomePage() {
   const home = useHome(script, AUTO_STAGES)
   const startDaily = useStartDailySession()
   const navigate = useNavigate()
+  const startPlacement = useQuizSessionStore((s) => s.startPlacement)
+  const startLevelTest = async () => {
+    await startPlacement(script)
+    navigate('/learn/quiz', { state: { from: '/home' } })
+  }
   const lastBackupAt = useSettingsStore((s) => s.lastBackupAt)
   const dismissedAt = useSettingsStore((s) => s.backupReminderDismissedAt)
   const dismissReminder = useSettingsStore((s) => s.dismissBackupReminder)
@@ -89,6 +95,15 @@ export function HomePage() {
           </strong>{' '}
           <SegmentText line={path.detail} />
         </p>
+        {home.canPlace && (
+          <button
+            type="button"
+            onClick={startLevelTest}
+            className="-mb-3 flex min-h-11 items-center text-[13.5px] font-semibold text-accent"
+          >
+            Déjà des kana en tête ? Test de niveau
+          </button>
+        )}
       </section>
 
       <hr className="my-5 border-hairline" />

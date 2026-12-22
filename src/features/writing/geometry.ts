@@ -86,3 +86,8 @@ export function fromFlat(flat: readonly number[]): Point[] {
   for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i]!, flat[i + 1]!])
   return out
 }
+
+/** Épaisseur d'encre dans une case de `box` unités : un peu plus fine quand elle contient deux caractères. */
+export function inkWidth(box: number): number {
+  return box > 109 ? 6 : 4.5
+}

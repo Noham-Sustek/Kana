@@ -44,7 +44,7 @@ export function ProgressPage() {
     if (!data) return null
     const now = Date.now()
     const recent = inPeriod(data.answers, period, now)
-    const progress = buildProgress(data.answers)
+    const progress = buildProgress(data.answers, data.known)
     return {
       now,
       streak: computeStreak(data.answers, now),

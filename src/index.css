@@ -66,6 +66,50 @@
   font-display: swap;
 }
 
+/* Polices variées des exercices (kanaFonts.ts), réduites aux kana : chargées seulement si elles servent. */
+@font-face {
+  font-family: 'Kana Gothique';
+  src: url('./assets/fonts/NotoSansJP-kana.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Kana Mincho';
+  src: url('./assets/fonts/ShipporiMincho-kana.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Kana Rond';
+  src: url('./assets/fonts/MPlusRounded1c-500-kana.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Kana Feutre';
+  src: url('./assets/fonts/YuseiMagic-kana.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Kana Affiche';
+  src: url('./assets/fonts/DelaGothicOne-kana.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Kana Pixel';
+  src: url('./assets/fonts/DotGothic16-kana.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Jetons « Papier et encre » (docs/design/tokens.json). Les couleurs changent avec le
    thème : les classes bg-paper, text-ink… n'ont pas besoin de variante dark:. */
 :root {

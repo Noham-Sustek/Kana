@@ -1,6 +1,6 @@
 import { KanaGuideLines } from '@/components/KanaGuideLines'
 import { STROKE_VIEWBOX } from '@/data/strokes'
-import { pathLength, toSvgPoints, type Point } from '@/features/writing/geometry'
+import { inkWidth, pathLength, toSvgPoints, type Point } from '@/features/writing/geometry'
 
 const GAP_S = 0.3
 
@@ -11,13 +11,16 @@ function strokeDuration(points: readonly Point[]): number {
 
 interface StrokeOrderAnimationProps {
   strokes: Point[][]
+  /** Côté de la case, en unités du modèle. */
+  box?: number
   /** Pas à pas : les traits précédents sont posés, seul ce trait (index) s'anime. Absent : tous, l'un après l'autre. */
   step?: number
   className?: string
 }
 
 /** Anime les traits un par un, numérotés. Changer la `key` du composant relance l'animation. */
-export function StrokeOrderAnimation({ strokes, step, className = '' }: StrokeOrderAnimationProps) {
+export function StrokeOrderAnimation({ strokes, box = STROKE_VIEWBOX, step, className = '' }: StrokeOrderAnimationProps) {
+  const k = box / STROKE_VIEWBOX
   let delay = 0.3
   const timeline = strokes.map((points, i) => {
     if (step !== undefined && i !== step) return { points, start: 0, duration: 0, shown: i < step }
@@ -29,7 +32,7 @@ export function StrokeOrderAnimation({ strokes, step, className = '' }: StrokeOr
 
   return (
     <svg
-      viewBox={`0 0 ${STROKE_VIEWBOX} ${STROKE_VIEWBOX}`}
+      viewBox={`0 0 ${box} ${box}`}
       className={`aspect-square w-full rounded-sm border-[1.5px] border-ink bg-paper-raised ${className}`}
       role="img"
       aria-label={
@@ -38,8 +41,8 @@ export function StrokeOrderAnimation({ strokes, step, className = '' }: StrokeOr
           : `Trait ${step + 1} sur ${strokes.length}`
       }
     >
-      <KanaGuideLines />
-      <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={4.5}>
+      <KanaGuideLines box={box} />
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={inkWidth(box)}>
         {strokes.map((points, i) => (
           <polyline key={`ghost-${i}`} points={toSvgPoints(points)} className="stroke-hairline" />
         ))}
@@ -63,8 +66,8 @@ export function StrokeOrderAnimation({ strokes, step, className = '' }: StrokeOr
         const [x, y] = points[0]!
         return (
           <g key={`n-${i}`} style={{ animation: `fade-in 0.2s ${start}s both` }}>
-            <circle cx={x} cy={y} r={2.2} className="fill-accent" />
-            <text x={x - 4} y={y - 3} fontSize={7} textAnchor="end" className="fill-accent font-sans font-semibold">
+            <circle cx={x} cy={y} r={2.2 * k} className="fill-accent" />
+            <text x={x - 4 * k} y={y - 3 * k} fontSize={7 * k} textAnchor="end" className="fill-accent font-sans font-semibold">
               {i + 1}
             </text>
           </g>

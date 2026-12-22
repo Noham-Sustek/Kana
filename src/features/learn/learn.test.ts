@@ -22,10 +22,10 @@ const kata = groupsOfScript('katakana')
 
 describe('session libre', () => {
   it('ne montre que les options qui s’appliquent', () => {
-    expect(applicableOptions(1)).toEqual({ drawingCheck: false, sentences: false })
-    expect(applicableOptions(5)).toEqual({ drawingCheck: true, sentences: false })
-    expect(applicableOptions(7)).toEqual({ drawingCheck: true, sentences: false })
-    expect(applicableOptions(9)).toEqual({ drawingCheck: false, sentences: true })
+    expect(applicableOptions(1)).toEqual({ drawingCheck: false, sentences: false, words: false })
+    expect(applicableOptions(5)).toEqual({ drawingCheck: true, sentences: false, words: false })
+    expect(applicableOptions(7)).toEqual({ drawingCheck: true, sentences: false, words: true })
+    expect(applicableOptions(9)).toEqual({ drawingCheck: false, sentences: true, words: false })
   })
 
   it('résume les options et le choix des kana', () => {
@@ -42,7 +42,7 @@ describe('session libre', () => {
   })
 
   const input = (over: Partial<FreeSessionInput>): FreeSessionInput => ({
-    stage: 1, poolSize: 20, wordCount: 0, sentenceCount: 0, sentenceFilter: 'all', sentenceSources: ['daily', 'book'], questionCount: 20, ...over,
+    stage: 1, poolSize: 20, wordCount: 0, sentenceCount: 0, sentenceFilter: 'all', sentenceSources: ['daily', 'book'], wordThemes: [], questionCount: 20, ...over,
   })
 
   it('bouton Commencer : ce que couvre la session', () => {
@@ -62,6 +62,12 @@ describe('session libre', () => {
     expect(toggleSource(['anime'], 'anime')).toEqual(['anime'])
     expect(usesSentenceFilter(['anime'])).toBe(false)
     expect(usesSentenceFilter(['book', 'anime'])).toBe(true)
+  })
+
+  it('thèmes de mots : annoncés, et sans dépendre des kana choisis', () => {
+    const themed = input({ stage: 6, poolSize: 0, wordCount: 32, wordThemes: ['station'] })
+    expect(startDetail(themed)).toBe('Gare, 32 mots · 20 questions')
+    expect(unavailableReason(themed)).toBeNull()
   })
 
   it('explique pourquoi la session ne peut pas commencer', () => {

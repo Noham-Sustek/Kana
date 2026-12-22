@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KANA } from '@/data/kana'
-import { isWritable, strokesOf } from '@/data/strokes'
+import { isWritable, strokesOf, writingModel } from '@/data/strokes'
 import type { Point } from '@/features/writing/geometry'
 import { dtwMean, evaluateCharacter, evaluateStroke, prepareStroke } from '@/features/writing/strokeMatch'
 import { applyVerdict, createWritingState, isComplete, shouldShowHint, totalMistakes } from '@/features/writing/session'
@@ -21,16 +21,16 @@ const jitter = (pts: Point[], amp: number): Point[] =>
   pts.map(([x, y], i) => [x + Math.sin(i * 1.7) * amp, y + Math.cos(i * 2.3) * amp])
 
 describe('données de tracés', () => {
-  it('couvre tous les kana d’un seul caractère', () => {
-    const single = KANA.filter((k) => [...k.char].length === 1)
-    expect(single.filter((k) => !isWritable(k)).map((k) => k.char)).toEqual([])
+  it('couvre tous les kana, d’un ou deux caractères', () => {
+    expect(KANA.filter((k) => !isWritable(k)).map((k) => k.char)).toEqual([])
   })
 
   it('donne le bon nombre de traits', () => {
     expect(strokesOf('あ')).toHaveLength(3)
     expect(strokesOf('ふ')).toHaveLength(4)
     expect(strokesOf('ン')).toHaveLength(2)
-    expect(strokesOf('きゃ')).toBeUndefined()
+    expect(writingModel('きゃ')!.strokes).toHaveLength(strokesOf('き')!.length + 3)
+    expect(writingModel('っ')).toBeUndefined()
   })
 })
 
@@ -67,11 +67,14 @@ describe('evaluateStroke', () => {
   it('accepte chaque trait exact et refuse chaque trait long inversé, pour tous les kana', () => {
     const failures: string[] = []
     for (const kana of KANA.filter(isWritable)) {
-      const strokes = strokesOf(kana.char)!
+      const { strokes } = writingModel(kana.char)!
       const prepared = strokes.map(prepareStroke)
+      const first = strokesOf(kana.char[0]!)!.length
       strokes.forEach((stroke, i) => {
+        // Second caractère réduit (きゃ) : tremblement à la même échelle.
+        const amp = i < first ? 2 : 1.4
         for (const mode of ['trace', 'free'] as const) {
-          if (!evaluateStroke(jitter(stroke, 2), prepared, i, mode).ok) failures.push(`${kana.char}#${i + 1} ${mode} exact`)
+          if (!evaluateStroke(jitter(stroke, amp), prepared, i, mode).ok) failures.push(`${kana.char}#${i + 1} ${mode} exact`)
           if (prepared[i]!.length >= 14 && evaluateStroke([...stroke].reverse(), prepared, i, mode).ok)
             failures.push(`${kana.char}#${i + 1} ${mode} inversé`)
         }
@@ -130,6 +133,47 @@ describe('evaluateCharacter (vérification à la fin)', () => {
     expect(evaluateCharacter([...small, small[2]!], preparedA, 'free').at(-1)).toMatchObject({ ok: false })
     const swapped = evaluateCharacter([small[2]!, small[1]!, small[0]!], preparedA, 'free')
     expect(swapped[0]).toMatchObject({ ok: false, fault: 'order', matchedIndex: 2 })
+  })
+})
+
+describe('kana de deux caractères', () => {
+  const pairs = KANA.filter((k) => [...k.char].length === 2)
+  const judge = (drawn: Point[][], char: string) =>
+    evaluateCharacter(drawn, writingModel(char)!.strokes.map(prepareStroke), 'free').every((v) => v.ok)
+
+  it('tient dans sa case', () => {
+    for (const { char } of pairs) {
+      const { strokes, box } = writingModel(char)!
+      expect(strokes.flat(2).every((v) => v > 2 && v < box - 2), char).toBe(true)
+    }
+  })
+
+  it('accepte un second caractère un peu plus grand, plus petit ou déplacé', () => {
+    const failures: string[] = []
+    for (const { char } of pairs) {
+      const { strokes } = writingModel(char)!
+      const first = strokesOf(char[0]!)!.length
+      const all = strokes.slice(first).flat()
+      const cx = all.reduce((s, p) => s + p[0], 0) / all.length
+      const cy = all.reduce((s, p) => s + p[1], 0) / all.length
+      for (const [k, dx, dy] of [[1, 0, 0], [0.85, -5, 4], [1.15, 3, -6]] as const) {
+        const drawn = strokes.map((s, i) =>
+          jitter(i < first ? s : s.map(([x, y]): Point => [cx + dx + (x - cx) * k, cy + dy + (y - cy) * k]), 1.5),
+        )
+        if (!judge(drawn, char)) failures.push(`${char} ×${k}`)
+      }
+    }
+    expect(failures).toEqual([])
+  })
+
+  it('ne confond pas les petits kana (きゅ et きょ)', () => {
+    const accepted = pairs.flatMap((a) =>
+      pairs
+        .filter((b) => b.id !== a.id && b.char[0] === a.char[0] && writingModel(a.char)!.strokes.length === writingModel(b.char)!.strokes.length)
+        .filter((b) => judge(writingModel(a.char)!.strokes, b.char))
+        .map((b) => `${a.char}→${b.char}`),
+    )
+    expect(accepted).toEqual([])
   })
 })
 

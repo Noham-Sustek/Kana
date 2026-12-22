@@ -9,6 +9,7 @@ import {
   type AnswerEvent,
   type CardRef,
   type CardState,
+  type KnownKana,
 } from '@/engine/scheduler'
 import {
   composeQuestion,
@@ -49,9 +50,10 @@ export function createAutoContext(
   stages: StageId[],
   history: readonly AnswerEvent[],
   storedUnlocked: number,
+  known: readonly KnownKana[] = [],
 ): AutoContext {
   const path = pathGroups(script)
-  const progress = buildProgress(history)
+  const progress = buildProgress(history, known)
   return {
     script,
     path,
@@ -72,10 +74,11 @@ export function createSelectionContext(
   kanaIds: readonly string[],
   stages: StageId[],
   history: readonly AnswerEvent[],
+  known: readonly KnownKana[] = [],
 ): AutoContext {
   const selection = kanaIds.filter((id) => getKana(id) !== undefined)
   const script = getKana(selection[0] ?? '')?.script ?? 'hiragana'
-  return { script, path: [], selection, stages, progress: buildProgress(history), unlocked: 0, recent: [] }
+  return { script, path: [], selection, stages, progress: buildProgress(history, known), unlocked: 0, recent: [] }
 }
 
 /**

@@ -3,7 +3,7 @@ import { Icon } from '@/components/Icon'
 import { KanaGuideLines } from '@/components/KanaGuideLines'
 import { haptic } from '@/lib/haptic'
 import { STROKE_VIEWBOX } from '@/data/strokes'
-import { distance, toSvgPoints, type Point } from '@/features/writing/geometry'
+import { distance, inkWidth, toSvgPoints, type Point } from '@/features/writing/geometry'
 import { FAULT_LABELS } from '@/features/writing/progress'
 import {
   applyVerdict,
@@ -24,7 +24,6 @@ import {
 } from '@/features/writing/strokeMatch'
 import { useIsDark } from '@/lib/useIsDark'
 
-const INK_WIDTH = 4.5
 // Le canvas ne lit pas les classes : valeurs des jetons ink (clair / sombre) et error.
 const INK_LIGHT = '#1e1b17'
 const INK_DARK = '#ede6d8'
@@ -55,6 +54,8 @@ export interface WritingResult {
 
 interface WritingPadProps {
   strokes: Point[][]
+  /** Côté de la case, en unités du modèle (plus grande pour deux caractères). */
+  box?: number
   mode: MatchMode
   onComplete: (result: WritingResult) => void
   /** Bouton « Comparer » (mode libre) ; masqué quand l'appelant gère l'abandon. */
@@ -78,7 +79,7 @@ interface WritingPadProps {
  * dans un SVG en dessous. En mode `trace`, un trait validé est remplacé par celui
  * du modèle ; en mode `free`, il reste tel que dessiné (comparaison à la fin).
  */
-export function WritingPad({ strokes, mode, onComplete, showCompare = true, validate = true, check = 'stroke' }: WritingPadProps) {
+export function WritingPad({ strokes, box = STROKE_VIEWBOX, mode, onComplete, showCompare = true, validate = true, check = 'stroke' }: WritingPadProps) {
   const prepared = useMemo(() => strokes.map(prepareStroke), [strokes])
   const [session, setSession] = useState(() => createWritingState(strokes.length))
   const [hintFor, setHintFor] = useState<number | null>(null)
@@ -121,12 +122,12 @@ export function WritingPad({ strokes, mode, onComplete, showCompare = true, vali
       canvas.width = px
       canvas.height = px
     }
-    const ctx = context(canvas)
+    const ctx = context(canvas, box)
     if (!ctx) return
-    clear(ctx)
+    clear(ctx, box)
     if (errorStroke) drawPolyline(ctx, errorStroke, ERROR_COLOR)
     if (current.current) drawPolyline(ctx, current.current, ink)
-  }, [size, ink, errorStroke])
+  }, [size, ink, errorStroke, box])
 
   useEffect(() => {
     if (flash === null) return
@@ -139,12 +140,12 @@ export function WritingPad({ strokes, mode, onComplete, showCompare = true, vali
     if (e.pointerType === 'mouse' && e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
     activePointer.current = e.pointerId
-    const p = toModel(e.currentTarget, e.clientX, e.clientY)
+    const p = toModel(e.currentTarget, box, e.clientX, e.clientY)
     current.current = [p]
     setErrorStroke(null)
-    const ctx = context(e.currentTarget)
+    const ctx = context(e.currentTarget, box)
     if (ctx) {
-      clear(ctx)
+      clear(ctx, box)
       drawPolyline(ctx, [p], ink)
     }
   }
@@ -153,11 +154,11 @@ export function WritingPad({ strokes, mode, onComplete, showCompare = true, vali
     const points = current.current
     if (e.pointerId !== activePointer.current || !points) return
     const canvas = e.currentTarget
-    const ctx = context(canvas)
+    const ctx = context(canvas, box)
     // Événements regroupés : le tracé suit fidèlement le doigt même quand le rendu prend du retard.
     const coalesced = e.nativeEvent.getCoalescedEvents?.() ?? []
     for (const ev of coalesced.length > 0 ? coalesced : [e.nativeEvent]) {
-      const p = toModel(canvas, ev.clientX, ev.clientY)
+      const p = toModel(canvas, box, ev.clientX, ev.clientY)
       const last = points[points.length - 1]!
       if (distance(last, p) < MIN_POINT_GAP) continue
       points.push(p)
@@ -173,8 +174,8 @@ export function WritingPad({ strokes, mode, onComplete, showCompare = true, vali
     if (!points) return
 
     if (!validate || atEnd) {
-      const ctx = context(e.currentTarget)
-      if (ctx) clear(ctx)
+      const ctx = context(e.currentTarget, box)
+      if (ctx) clear(ctx, box)
       const nextDrawn = [...drawn, points]
       setDrawn(nextDrawn)
       if (atEnd && nextDrawn.length >= strokes.length) verify(nextDrawn)
@@ -185,8 +186,8 @@ export function WritingPad({ strokes, mode, onComplete, showCompare = true, vali
     const nextState = applyVerdict(session, verdict)
     setSession(nextState)
     if (verdict.ok) {
-      const ctx = context(e.currentTarget)
-      if (ctx) clear(ctx)
+      const ctx = context(e.currentTarget, box)
+      if (ctx) clear(ctx, box)
       const nextDrawn = [...drawn, points]
       setDrawn(nextDrawn)
       setFlash(session.done)
@@ -211,8 +212,8 @@ export function WritingPad({ strokes, mode, onComplete, showCompare = true, vali
     if (e.pointerId !== activePointer.current) return
     activePointer.current = null
     current.current = null
-    const ctx = context(e.currentTarget)
-    if (ctx) clear(ctx)
+    const ctx = context(e.currentTarget, box)
+    if (ctx) clear(ctx, box)
   }
 
   /** Vérification à la fin : tous les traits ensemble, un trait faux = une erreur. */
@@ -243,8 +244,8 @@ export function WritingPad({ strokes, mode, onComplete, showCompare = true, vali
     hinted.current = false
     current.current = null
     const canvas = canvasRef.current
-    const ctx = canvas && context(canvas)
-    if (ctx) clear(ctx)
+    const ctx = canvas && context(canvas, box)
+    if (ctx) clear(ctx, box)
   }
 
   const compare = () =>
@@ -278,12 +279,12 @@ export function WritingPad({ strokes, mode, onComplete, showCompare = true, vali
     <div>
       <div className="relative aspect-square w-full overflow-hidden rounded-sm border-[1.5px] border-ink bg-paper-raised">
         <svg
-          viewBox={`0 0 ${STROKE_VIEWBOX} ${STROKE_VIEWBOX}`}
+          viewBox={`0 0 ${box} ${box}`}
           className="pointer-events-none absolute inset-0 size-full"
           aria-hidden="true"
         >
-          <KanaGuideLines />
-          <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={INK_WIDTH}>
+          <KanaGuideLines box={box} />
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={inkWidth(box)}>
             {mode === 'trace' &&
               strokes.map((points, i) => (
                 <polyline
@@ -313,7 +314,7 @@ export function WritingPad({ strokes, mode, onComplete, showCompare = true, vali
             )}
           </g>
           {next && (mode === 'trace' || showHint) && (
-            <circle cx={next[0]![0]} cy={next[0]![1]} r={2.6} className="fill-accent" />
+            <circle cx={next[0]![0]} cy={next[0]![1]} r={(2.6 * box) / STROKE_VIEWBOX} className="fill-accent" />
           )}
         </svg>
         <canvas
@@ -422,25 +423,25 @@ function endFeedbackOf(drawn: number, total: number, verdicts: readonly StrokeVe
   return { text: `Trait ${first.i + 1} : ${FAULT_LABELS[first.fault].toLocaleLowerCase('fr-FR')}${more}`, className: 'text-error-ink' }
 }
 
-function toModel(canvas: HTMLCanvasElement, clientX: number, clientY: number): Point {
+function toModel(canvas: HTMLCanvasElement, box: number, clientX: number, clientY: number): Point {
   const rect = canvas.getBoundingClientRect()
-  return [((clientX - rect.left) / rect.width) * STROKE_VIEWBOX, ((clientY - rect.top) / rect.height) * STROKE_VIEWBOX]
+  return [((clientX - rect.left) / rect.width) * box, ((clientY - rect.top) / rect.height) * box]
 }
 
-/** Contexte 2D exprimé dans le repère KanjiVG. */
-function context(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
+/** Contexte 2D exprimé dans le repère du modèle. */
+function context(canvas: HTMLCanvasElement, box: number): CanvasRenderingContext2D | null {
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  const k = canvas.width / STROKE_VIEWBOX
+  const k = canvas.width / box
   ctx.setTransform(k, 0, 0, k, 0, 0)
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  ctx.lineWidth = INK_WIDTH
+  ctx.lineWidth = inkWidth(box)
   return ctx
 }
 
-function clear(ctx: CanvasRenderingContext2D) {
-  ctx.clearRect(0, 0, STROKE_VIEWBOX, STROKE_VIEWBOX)
+function clear(ctx: CanvasRenderingContext2D, box: number) {
+  ctx.clearRect(0, 0, box, box)
 }
 
 function drawPolyline(ctx: CanvasRenderingContext2D, points: readonly Point[], color: string) {

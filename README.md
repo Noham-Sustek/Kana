@@ -11,9 +11,11 @@ sans tracking** : tout reste sur l'appareil.
 
 - **Session du jour** : un parcours guidé en **hiragana**, en **katakana** ou **mixte** (chaque ligne dans les
   deux écritures). Répétition espacée par kana et par exercice, nouvelles lignes débloquées au fil de la maîtrise.
+- **Test de niveau** : ouvre d'un coup les lignes que vous connaissez déjà.
 - **S'entraîner** :
   - **Session libre** : l'exercice, les lignes de kana ou vos propres listes, avec chrono et réessai en option ;
   - **Révision ciblée** : seulement les kana à revoir ;
+  - **Duels** : les faux jumeaux que vous confondez vraiment (シ / ツ, ソ / ン…) ;
   - **Lecture chronométrée** : un roman (銀河鉄道の夜) mot par mot, contre la montre, avec records ;
   - **Écriture enchaînée** : une ligne à tracer, kana après kana.
 - **9 exercices**, en trois familles :
@@ -22,8 +24,11 @@ sans tracking** : tout reste sur l'appareil.
   - *Lire* : Lire un mot, Lire une phrase, Composer une phrase.
 - **6 500 mots** (5 000 en hiragana, 1 500 en katakana) et trois sources de phrases, à mélanger ou à prendre seules :
   le quotidien, le roman et des répliques de Dragon Ball. La traduction s'affiche une fois la réponse donnée.
+- **Mots par thème** : gare, restaurant, konbini, hôtel, rue, santé, et les monstres de Monster Hunter.
+- **Police variée** en option : les kana comme sur les enseignes, les menus et les écrans.
+- **Voix japonaise** : la réponse est lue à voix haute, avec la voix installée sur l'appareil, sans connexion.
 - **Voir les erreurs** : après une saisie fausse, les kana mal lus sont marqués, et eux seuls comptent faux.
-- **Écriture guidée** au doigt : ordre des traits animé, calque, puis de mémoire. Le tracé est vérifié à la fin du
+- **Écriture guidée** au doigt : ordre des traits animé, calque, puis de mémoire, きゃ et ティ compris. Le tracé est vérifié à la fin du
   kana ou à chaque trait, au choix.
 - **Kana** : la grille des 104 hiragana, 104 katakana et 24 katakana étendus, colorée selon la réussite ou
   l'écriture, et une fiche par kana (tracé, résultats, kana proches, mots).
@@ -127,5 +132,5 @@ Pour Pages, à faire une seule fois sur GitHub : **Settings → Pages → Build 
   distribuée sous la même licence.
 - **Roman** : 銀河鉄道の夜 de Kenji Miyazawa (domaine public), texte
   d'[Aozora Bunko](https://www.aozora.gr.jp/cards/000081/card456.html). Traduction française faite pour l'application.
-- **Polices** : Klee One, Newsreader, Figtree et M PLUS Rounded 1c, sous licence SIL OFL 1.1
-  (textes dans [`public/licenses`](public/licenses)).
+- **Polices** : Klee One, Newsreader, Figtree, M PLUS Rounded 1c, Noto Sans JP, Shippori Mincho, Yusei Magic,
+  Dela Gothic One et DotGothic16, sous licence SIL OFL 1.1 (textes dans [`public/licenses`](public/licenses)).

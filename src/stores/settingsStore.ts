@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { KanaFontMode } from '@/features/quiz/kanaFonts'
 import { DEFAULT_BRANCH } from '@/features/update/update'
 
 export type Theme = 'light' | 'dark' | 'system'
@@ -22,6 +23,10 @@ interface SettingsState {
   keyboard: KeyboardMode
   keyboardLayout: KeyboardLayoutSetting
   strokeCheck: StrokeCheck
+  /** Police des kana dans les exercices. */
+  kanaFont: KanaFontMode
+  /** Lire la réponse à voix haute, si une voix japonaise est installée. */
+  voice: boolean
   /** Application Android : branche dont on installe les mises à jour (développement). */
   updateBranch: string
   /** Dernier export de la sauvegarde (rappel sur l'Accueil). */
@@ -37,6 +42,8 @@ interface SettingsState {
   setKeyboard: (keyboard: KeyboardMode) => void
   setKeyboardLayout: (keyboardLayout: KeyboardLayoutSetting) => void
   setStrokeCheck: (strokeCheck: StrokeCheck) => void
+  setKanaFont: (kanaFont: KanaFontMode) => void
+  setVoice: (voice: boolean) => void
   setUpdateBranch: (updateBranch: string) => void
   markBackedUp: (at: number) => void
   dismissBackupReminder: (at: number) => void
@@ -56,6 +63,8 @@ export const useSettingsStore = create<SettingsState>()(
       keyboard: 'app',
       keyboardLayout: 'auto',
       strokeCheck: 'char',
+      kanaFont: 'manual',
+      voice: true,
       updateBranch: DEFAULT_BRANCH,
       lastBackupAt: null,
       backupReminderDismissedAt: null,
@@ -67,6 +76,8 @@ export const useSettingsStore = create<SettingsState>()(
       setKeyboard: (keyboard) => set({ keyboard }),
       setKeyboardLayout: (keyboardLayout) => set({ keyboardLayout }),
       setStrokeCheck: (strokeCheck) => set({ strokeCheck }),
+      setKanaFont: (kanaFont) => set({ kanaFont }),
+      setVoice: (voice) => set({ voice }),
       setUpdateBranch: (updateBranch) => set({ updateBranch }),
       markBackedUp: (at) => set({ lastBackupAt: at }),
       dismissBackupReminder: (at) => set({ backupReminderDismissedAt: at }),

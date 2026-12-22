@@ -4,6 +4,7 @@ import { CONFUSABLE_SETS } from '@/data/confusables'
 import { KANA, getGroup, kanaOfScript, type Kana } from '@/data/kana'
 import { SENTENCES, type Sentence, type SentenceScript } from '@/data/sentences'
 import { WORDS, type Word } from '@/data/words'
+import { wordsOfThemes, type WordTheme } from '@/data/wordThemes'
 import { drawCycling, shuffle, type Rng } from '@/features/quiz/random'
 import { kanaIdsOf, matchesReading, toRomaji, tokenize } from '@/features/quiz/reading'
 import type {
@@ -87,8 +88,9 @@ function choiceQuestion(
 // Génération
 // ---------------------------------------------------------------------------
 
-/** Mots dont tous les kana appartiennent à la sélection. */
-export function wordsForPool(pool: readonly Kana[]): Word[] {
+/** Mots dont tous les kana appartiennent à la sélection ; avec des thèmes, leurs mots, quels que soient les kana. */
+export function wordsForPool(pool: readonly Kana[], themes: readonly WordTheme[] = []): Word[] {
+  if (themes.length > 0) return wordsOfThemes(themes)
   const ids = new Set(pool.map((k) => k.id))
   return WORDS.filter((w) => kanaIdsOf(w.kana).every((id) => ids.has(id)))
 }
@@ -257,6 +259,14 @@ function kanaDrawQuestion(target: Kana): DrawQuestion {
   }
 }
 
+/** Question à choix (stage 1 : lire, stage 2 : retrouver) avec des distracteurs pris dans `tiers`, dans l'ordre. */
+export function pickChoices(stage: 1 | 2, target: Kana, tiers: Kana[][], count: number, rng: Rng): ChoiceQuestion {
+  const distractors = pickDistractors(target, tiers, count)
+  return stage === 1
+    ? choiceQuestion(1, target, distractors, 'romaji', { type: 'kana', text: target.char }, rng)
+    : choiceQuestion(2, target, distractors, 'kana', { type: 'romaji', text: target.romaji[0]! }, rng)
+}
+
 /** Question sur un kana précis ; `pool` sert de vivier prioritaire de distracteurs. */
 export function kanaQuestion(stage: Exclude<StageId, 6 | 7 | 8 | 9>, target: Kana, pool: readonly Kana[], rng: Rng): Question {
   const sameScript = (list: readonly Kana[]) => list.filter((k) => k.script === target.script)
@@ -265,9 +275,8 @@ export function kanaQuestion(stage: Exclude<StageId, 6 | 7 | 8 | 9>, target: Kan
 
   switch (stage) {
     case 1:
-      return choiceQuestion(1, target, pickDistractors(target, [poolTier, scriptTier], 3), 'romaji', { type: 'kana', text: target.char }, rng)
     case 2:
-      return choiceQuestion(2, target, pickDistractors(target, [poolTier, scriptTier], 3), 'kana', { type: 'romaji', text: target.romaji[0]! }, rng)
+      return pickChoices(stage, target, [poolTier, scriptTier], 3, rng)
     case 3: {
       const similar = scriptTier.filter((k) => looksAlike(k, target))
       const kind = getGroup(target.groupId)!.kind
@@ -296,9 +305,10 @@ export function generateQuestions(
   rng: Rng = Math.random,
   sentenceFilter: SentenceFilter = 'all',
   sources: readonly SentenceSource[] = DEFAULT_SENTENCE_SOURCES,
+  themes: readonly WordTheme[] = [],
 ): Question[] {
-  if (stage === 6) return drawCycling(wordsForPool(pool), count, rng).map(wordQuestion)
-  if (stage === 7) return drawCycling(wordsForPool(pool), count, rng).map(wordDrawQuestion)
+  if (stage === 6) return drawCycling(wordsForPool(pool, themes), count, rng).map(wordQuestion)
+  if (stage === 7) return drawCycling(wordsForPool(pool, themes), count, rng).map(wordDrawQuestion)
   if (stage === 8) return drawCycling(sentencesForPool(pool, sentenceFilter, sources), count, rng).map(sentenceQuestion)
   if (stage === 9) {
     return drawCycling(sentencesForPool(pool, sentenceFilter, sources), count, rng).map((s) => composeQuestion(s, rng))

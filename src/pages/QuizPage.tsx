@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { AppKeyboard } from '@/components/AppKeyboard'
 import { Button } from '@/components/Button'
@@ -19,9 +19,13 @@ import { feedbackFor, type FeedbackContent } from '@/features/quiz/feedback'
 import { currentQuestion, type SessionState } from '@/features/quiz/session'
 import { FAMILIES, stageKindLabel, stagePresentation } from '@/features/quiz/stages'
 import type { ChoiceQuestion, ComposeQuestion, InputQuestion, Question, StageId } from '@/features/quiz/types'
+import { fontStack, kanaFontFor } from '@/features/quiz/kanaFonts'
+import { spokenAnswer } from '@/features/quiz/spoken'
+import { speak, stopSpeaking, useVoiceAvailable } from '@/lib/voice'
 import { useAppKeyboard } from '@/lib/useAppKeyboard'
 import { useQuizOrigin } from '@/lib/useQuizOrigin'
 import { QuizSummary } from '@/pages/QuizSummary'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { useQuizSessionStore } from '@/stores/quizSessionStore'
 
 const AUTO_ADVANCE_MS = 700
@@ -67,6 +71,22 @@ function QuizRunner({ session }: { session: SessionState }) {
     submitDrawing(correct)
     next()
   }
+
+  // Voix japonaise : la réponse est dite une fois fixée, jamais avant (elle la donnerait).
+  const voiceOn = useSettingsStore((s) => s.voice)
+  const canSpeak = useVoiceAvailable() === true && voiceOn
+  const answerRevealed = settled || awaitingVerdict
+  useEffect(() => {
+    if (canSpeak && answerRevealed) speak(spokenAnswer(question))
+  }, [canSpeak, answerRevealed, question])
+  useEffect(() => stopSpeaking, [])
+
+  // Police de la question ; le retour (réponse, kana proches) garde celle du manuel, pour comparer.
+  const kanaFont = useSettingsStore((s) => s.kanaFont)
+  const fontStyle =
+    kanaFont === 'varied'
+      ? ({ '--font-jp': fontStack(kanaFontFor(session.startedAt, session.index)) } as CSSProperties)
+      : undefined
 
   const origin = useQuizOrigin()
   const [confirmQuit, setConfirmQuit] = useState(false)
@@ -141,6 +161,14 @@ function QuizRunner({ session }: { session: SessionState }) {
       <header className="-ml-2.5 flex items-center gap-1.5">
         <IconButton icon="close" label="Quitter la session" onClick={askQuit} />
         <SessionProgress ticks={sessionTicks(session)} />
+        {canSpeak && (
+          <IconButton
+            icon="speaker"
+            label="Réécouter la réponse"
+            disabled={!answerRevealed}
+            onClick={() => speak(spokenAnswer(question))}
+          />
+        )}
       </header>
       {options.timerSeconds > 0 ? (
         <TimerBar
@@ -159,6 +187,7 @@ function QuizRunner({ session }: { session: SessionState }) {
 
       <div
         className={`flex min-h-0 flex-1 flex-col items-center justify-center ${isDrawing ? 'py-3' : 'py-5 short:py-2'}`}
+        style={fontStyle}
       >
         <PromptView
           key={session.index}
@@ -168,7 +197,11 @@ function QuizRunner({ session }: { session: SessionState }) {
         />
       </div>
 
-      {question.kind === 'choice' && <ChoiceAnswers question={question} session={session} onPick={submit} />}
+      {question.kind === 'choice' && (
+        <div style={fontStyle}>
+          <ChoiceAnswers question={question} session={session} onPick={submit} />
+        </div>
+      )}
       {question.kind === 'input' && (
         <InputAnswer
           key={session.index}
@@ -181,7 +214,9 @@ function QuizRunner({ session }: { session: SessionState }) {
         />
       )}
       {question.kind === 'compose' && (
-        <ComposeAnswer key={session.index} question={question} session={session} onSubmit={submit} />
+        <div style={fontStyle}>
+          <ComposeAnswer key={session.index} question={question} session={session} onSubmit={submit} />
+        </div>
       )}
       {question.kind === 'draw' && (
         <Suspense>

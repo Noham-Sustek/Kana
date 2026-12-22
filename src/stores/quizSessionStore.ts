@@ -1,7 +1,7 @@
 import { create } from 'zustand'
-import type { KanaGroup, PathScript } from '@/data/kana'
+import type { KanaGroup, PathScript, Script } from '@/data/kana'
 import { loadProfileAnswers, recordAnswers } from '@/db/answers'
-import { loadAnswersForScript, loadUnlockedGroups, saveUnlockedGroups } from '@/db/autoState'
+import { loadAnswersForScript, loadKnownKana, loadUnlockedGroups, savePlacement, saveUnlockedGroups } from '@/db/autoState'
 import {
   createAutoContext,
   createSelectionContext,
@@ -9,6 +9,14 @@ import {
   recordAutoAnswers,
   type AutoContext,
 } from '@/features/quiz/auto'
+import { duelPlan, duelQuestions } from '@/features/quiz/duels'
+import {
+  answerPlacement,
+  placementQuestion,
+  remainingQuestions,
+  startPlacement,
+  type PlacementState,
+} from '@/features/quiz/placement'
 import {
   appendQuestion,
   currentQuestion,
@@ -21,6 +29,8 @@ import {
   type SessionState,
   type Transition,
 } from '@/features/quiz/session'
+import { buildProgress } from '@/engine/scheduler'
+import { AUTO_STAGES } from '@/features/quiz/auto'
 import type { Question, QuizOptions, StageId } from '@/features/quiz/types'
 import { haptic, type HapticKind } from '@/lib/haptic'
 import { activeProfileId } from '@/stores/profileStore'
@@ -34,6 +44,16 @@ export interface AutoParams {
   options: QuizOptions
 }
 
+export interface DuelParams {
+  /** Écriture des pièges classiques proposés en premier. */
+  script: Script
+  questionCount: number
+  options: QuizOptions
+}
+
+/** Test de niveau : une seule réponse par question, sans chrono. */
+const PLACEMENT_OPTIONS: QuizOptions = { retry: false, timerSeconds: 0 }
+
 interface QuizSessionStore {
   session: SessionState | null
   /** Profil auquel les réponses de la session sont rattachées. */
@@ -41,11 +61,17 @@ interface QuizSessionStore {
   /** Présent en mode auto : état du planificateur pour la session en cours. */
   auto: AutoContext | null
   autoParams: AutoParams | null
+  /** Présent pendant une session de duels (faux jumeaux) : de quoi en relancer une. */
+  duel: DuelParams | null
+  /** Présent pendant un test de niveau : lignes validées jusqu'ici. */
+  placement: PlacementState | null
   /** Groupes débloqués pendant la session (mode auto). */
   unlockedThisSession: KanaGroup[]
 
   start: (questions: Question[], options: QuizOptions) => void
   startAuto: (params: AutoParams) => Promise<void>
+  startDuel: (params: DuelParams) => Promise<void>
+  startPlacement: (script: PathScript) => Promise<void>
   submit: (answer: string) => void
   submitDrawing: (correct: boolean) => void
   /** `timedOut` : chrono écoulé (vibration propre), sinon « Afficher la réponse ». */
@@ -72,7 +98,7 @@ function answerHaptic(before: SessionState, after: SessionState, timedOut: boole
 // Session en mémoire uniquement : seules les réponses (et le déblocage auto) sont persistées (Dexie).
 export const useQuizSessionStore = create<QuizSessionStore>()((set, get) => {
   const apply = (transition: (s: SessionState, now: number) => Transition, timedOut = false) => {
-    const { session, auto, profileId } = get()
+    const { session, auto, placement, profileId } = get()
     if (!session) return
     const now = Date.now()
     const question = currentQuestion(session)
@@ -84,6 +110,17 @@ export const useQuizSessionStore = create<QuizSessionStore>()((set, get) => {
 
     const records = toAnswerRecords(question, outcome, now)
     recordAnswers(profileId, records).catch(persistError)
+
+    if (placement) {
+      const tested = answerPlacement(placement, outcome.correct, Math.random)
+      if (tested.line > placement.line) savePlacement(profileId, tested.script, tested.line, now).catch(persistError)
+      const following = placementQuestion(tested, Math.random)
+      const extended = following ? appendQuestion(state, following) : state
+      set({
+        placement: tested,
+        session: { ...extended, plannedCount: state.questions.length + remainingQuestions(tested) },
+      })
+    }
 
     if (auto) {
       const { ctx, newlyUnlocked } = recordAutoAnswers(auto, records)
@@ -100,6 +137,8 @@ export const useQuizSessionStore = create<QuizSessionStore>()((set, get) => {
     profileId: activeProfileId(),
     auto: null,
     autoParams: null,
+    duel: null,
+    placement: null,
     unlockedThisSession: [],
 
     start: (questions, options) =>
@@ -108,21 +147,24 @@ export const useQuizSessionStore = create<QuizSessionStore>()((set, get) => {
         profileId: activeProfileId(),
         auto: null,
         autoParams: null,
+        duel: null,
+        placement: null,
         unlockedThisSession: [],
       }),
 
     startAuto: async (params) => {
       const profileId = activeProfileId()
       const now = Date.now()
+      const known = await loadKnownKana(profileId)
       let ctx: AutoContext
       if (params.kanaIds) {
-        ctx = createSelectionContext(params.kanaIds, params.stages, await loadProfileAnswers(profileId))
+        ctx = createSelectionContext(params.kanaIds, params.stages, await loadProfileAnswers(profileId), known)
       } else {
         const [history, storedUnlocked] = await Promise.all([
           loadAnswersForScript(profileId, params.script),
           loadUnlockedGroups(profileId, params.script),
         ])
-        ctx = createAutoContext(params.script, params.stages, history, storedUnlocked)
+        ctx = createAutoContext(params.script, params.stages, history, storedUnlocked, known)
         if (ctx.unlocked > storedUnlocked) saveUnlockedGroups(profileId, params.script, ctx.unlocked).catch(persistError)
       }
       const first = nextAutoQuestion(ctx, now, Math.random)
@@ -132,8 +174,28 @@ export const useQuizSessionStore = create<QuizSessionStore>()((set, get) => {
         profileId,
         auto: ctx,
         autoParams: params,
+        duel: null,
+        placement: null,
         unlockedThisSession: [],
       })
+    },
+
+    startDuel: async (params) => {
+      const plan = duelPlan(await loadProfileAnswers(activeProfileId()), params.script)
+      get().start(duelQuestions(plan, params.questionCount), params.options)
+      set({ duel: params })
+    },
+
+    startPlacement: async (script) => {
+      const profileId = activeProfileId()
+      const [answers, known] = await Promise.all([loadProfileAnswers(profileId), loadKnownKana(profileId)])
+      const placement = startPlacement(script, buildProgress(answers, known), AUTO_STAGES, Math.random)
+      const first = placementQuestion(placement, Math.random)
+      get().start(first ? [first] : [], PLACEMENT_OPTIONS)
+      set((s) => ({
+        placement,
+        session: s.session && { ...s.session, plannedCount: remainingQuestions(placement) },
+      }))
     },
 
     submit: (answer) => apply((s, now) => submitAnswer(s, answer, now)),
@@ -155,6 +217,6 @@ export const useQuizSessionStore = create<QuizSessionStore>()((set, get) => {
       set({ session: nextQuestion(session, now), auto })
     },
 
-    quit: () => set({ session: null, auto: null, autoParams: null, unlockedThisSession: [] }),
+    quit: () => set({ session: null, auto: null, autoParams: null, duel: null, placement: null, unlockedThisSession: [] }),
   }
 })
