@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { Capacitor } from '@capacitor/core'
 import { AppUpdate } from '@/components/AppUpdate'
 import { BackupSettings } from '@/components/BackupSettings'
+import { ExerciseSettings } from '@/components/ExerciseSettings'
 import { Icon } from '@/components/Icon'
 import { IconButton } from '@/components/IconButton'
 import { ProfileSettings } from '@/components/ProfileSettings'
@@ -179,6 +180,10 @@ export function SettingsPage() {
 
           <Section title="Saisie">
             {input}
+          </Section>
+
+          <Section title="Exercices">
+            <ExerciseSettings />
           </Section>
 
           <Section title="Profils">

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/Button'
+import { ExerciseSettings } from '@/components/ExerciseSettings'
 import { Icon } from '@/components/Icon'
 import { ImportBackupButton } from '@/components/ImportBackupButton'
 import { KanaTile } from '@/components/KanaTile'
@@ -14,7 +15,7 @@ import { useProfileStore } from '@/stores/profileStore'
 import { useQuizSettingsStore } from '@/stores/quizSettingsStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 
-const STEPS = 4
+const STEPS = 5
 
 const SCRIPTS: { value: PathScript; char: string; label: string; detail: string }[] = [
   {
@@ -27,7 +28,7 @@ const SCRIPTS: { value: PathScript; char: string; label: string; detail: string 
   { value: 'mixed', char: 'あア', label: 'Les deux', detail: 'Chaque ligne en hiragana, puis la même en katakana.' },
 ]
 
-/** Accueil du premier lancement : bienvenue, écriture de départ, principe du parcours, profil. */
+/** Accueil du premier lancement : bienvenue, écriture de départ, principe du parcours, réglages des exercices, profil. */
 export function OnboardingPage() {
   const navigate = useNavigate()
   const setOnboarded = useSettingsStore((s) => s.setOnboarded)
@@ -149,6 +150,14 @@ export function OnboardingPage() {
       )}
 
       {step === 3 && (
+        <Body title="Vos exercices" intro="Tout se change ensuite dans Réglages.">
+          <div className="mt-4 pb-2">
+            <ExerciseSettings />
+          </div>
+        </Body>
+      )}
+
+      {step === 4 && (
         <Body
           title="Qui apprend ?"
           intro="Un prénom suffit. Chaque profil garde sa propre progression ; vous pourrez en ajouter pour vos proches."
@@ -181,7 +190,7 @@ export function OnboardingPage() {
             <ImportBackupButton variant="text">J’ai une sauvegarde à importer</ImportBackupButton>
           </div>
         )}
-        {(step === 1 || step === 2) && (
+        {step >= 1 && step <= 3 && (
           <div className="flex gap-3">
             <Button variant="line" fullWidth={false} icon="chevronLeft" iconPosition="start" onClick={() => setStep(step - 1)}>
               Retour
@@ -191,7 +200,7 @@ export function OnboardingPage() {
             </Button>
           </div>
         )}
-        {step === 3 && (
+        {step === 4 && (
           <div className="flex flex-col gap-1">
             <Button
               icon="arrow"
