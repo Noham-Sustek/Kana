@@ -2,15 +2,13 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Capacitor } from '@capacitor/core'
 import { AppUpdate } from '@/components/AppUpdate'
-import { Button } from '@/components/Button'
 import { BackupSettings } from '@/components/BackupSettings'
+import { ExerciseSettings } from '@/components/ExerciseSettings'
 import { Icon } from '@/components/Icon'
 import { IconButton } from '@/components/IconButton'
 import { ProfileSettings } from '@/components/ProfileSettings'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { Switch } from '@/components/Switch'
-import { KANA_FONTS, fontStack, type KanaFontMode } from '@/features/quiz/kanaFonts'
-import { openVoiceSettings, speak, useVoiceAvailable } from '@/lib/voice'
 import { haptic } from '@/lib/haptic'
 import { useInstallPrompt } from '@/lib/installPrompt'
 import { playSound } from '@/lib/sound'
@@ -33,11 +31,6 @@ const UI_OPTIONS: { value: UiStyle; label: string }[] = [
 const KEYBOARD_OPTIONS: { value: KeyboardMode; label: string }[] = [
   { value: 'app', label: 'Intégré' },
   { value: 'system', label: 'Du téléphone' },
-]
-
-const KANA_FONT_OPTIONS: { value: KanaFontMode; label: string }[] = [
-  { value: 'manual', label: 'Manuel' },
-  { value: 'varied', label: 'Police variée' },
 ]
 
 const STROKE_CHECK_OPTIONS: { value: StrokeCheck; label: string }[] = [
@@ -69,11 +62,6 @@ export function SettingsPage() {
   const setKeyboardLayout = useSettingsStore((s) => s.setKeyboardLayout)
   const strokeCheck = useSettingsStore((s) => s.strokeCheck)
   const setStrokeCheck = useSettingsStore((s) => s.setStrokeCheck)
-  const kanaFont = useSettingsStore((s) => s.kanaFont)
-  const setKanaFont = useSettingsStore((s) => s.setKanaFont)
-  const voice = useSettingsStore((s) => s.voice)
-  const setVoice = useSettingsStore((s) => s.setVoice)
-  const canSpeak = useVoiceAvailable()
   const install = useInstallPrompt()
   const layoutOptions: { value: KeyboardLayoutSetting; label: string }[] = [
     { value: 'auto', label: 'Auto' },
@@ -148,45 +136,7 @@ export function SettingsPage() {
           </Section>
 
           <Section title="Exercices">
-            <SegmentedControl label="Écriture des kana" options={KANA_FONT_OPTIONS} value={kanaFont} onChange={setKanaFont} />
-            <p className="mt-2 text-[13px] leading-[18px] text-ink-muted">
-              {kanaFont === 'varied'
-                ? 'Une police différente à chaque question, comme sur les menus et les enseignes. La correction garde celle du manuel.'
-                : 'Toujours l’écriture du manuel scolaire.'}
-            </p>
-            {kanaFont === 'varied' && (
-              <ul className="mt-3 grid grid-cols-4 gap-x-2 gap-y-3" aria-label="Polices utilisées">
-                {KANA_FONTS.map((f) => (
-                  <li key={f.family} className="text-center">
-                    <span className="block text-[26px] leading-tight" style={{ fontFamily: fontStack(f.family) }}>
-                      さり
-                    </span>
-                    <small className="text-[12px] leading-4 text-ink-muted">{f.label}</small>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="mt-2">
-              <Switch
-                label="Voix japonaise"
-                description={
-                  canSpeak === false
-                    ? 'Aucune voix japonaise installée sur cet appareil.'
-                    : 'La réponse est lue à voix haute une fois donnée, sans connexion.'
-                }
-                checked={voice && canSpeak !== false}
-                disabled={canSpeak === false}
-                onChange={(on) => {
-                  setVoice(on)
-                  if (on) speak('かな')
-                }}
-              />
-              {canSpeak === false && openVoiceSettings && (
-                <Button variant="line" size="sm" onClick={openVoiceSettings}>
-                  Installer une voix
-                </Button>
-              )}
-            </div>
+            <ExerciseSettings />
           </Section>
 
           <Section title="Profils">
