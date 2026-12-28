@@ -8,7 +8,7 @@ Quatre onglets, deux raccourcis d'en-tête, et un mode plein écran pour tout ce
 |---|---|---|
 | **Accueil** | Où j'en suis, que faire maintenant | Série, parcours (lignes acquises, en cours, verrouillées), prochaine ligne à ouvrir, kana à consolider, bouton **Session du jour**, lien **Session libre** |
 | **S'entraîner** | Je veux choisir | Session libre (exercice → kana → options), Révision ciblée, Lecture chronométrée, Écriture enchaînée (une ligne, mes kana faibles), Mes listes |
-| **Kana** | Je veux regarder un kana | Une seule grille gojūon, bascule hiragana / katakana, lentille **Lecture** (réussite) ou **Écriture** (jamais fait, calque réussi, de mémoire réussi) ; chaque case ouvre la fiche kana |
+| **Kana** | Je veux regarder un kana | Une seule grille gojūon, bascule hiragana / katakana, lentille **Lecture** (réussite) ou **Écriture** (jamais fait, calque réussi, de mémoire réussi) ; chaque case ouvre la fiche kana ; carte **Dictionnaire** en tête (tous les mots, recherche et thèmes) |
 | **Progrès** | Est-ce que j'avance | Période, série, kana acquis sur le total, maîtrise par famille, activité, kana les plus ratés, records de lecture, progression en écriture |
 
 En-tête de chaque onglet : à gauche le **sceau du profil** actif avec son nom (un toucher ouvre la feuille des profils : changer, créer) ; à droite l'icône **Réglages** (thème, profils, sauvegarde, à propos).

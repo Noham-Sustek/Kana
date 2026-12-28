@@ -1,4 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router'
+import { ActionCard } from '@/components/ActionCard'
 import { Button } from '@/components/Button'
 import { KanaGrid } from '@/components/KanaGrid'
 import { HEAT_TILE, KanaTile } from '@/components/KanaTile'
@@ -7,6 +8,7 @@ import { ReloadGuide } from '@/components/reload/ReloadGuide'
 import { ReloadKanaLines } from '@/components/reload/ReloadKanaLines'
 import { ReloadLR } from '@/components/reload/ReloadLR'
 import { groupGlyph, type Script } from '@/data/kana'
+import { ENTRIES } from '@/features/dictionary/dictionary'
 import { useKanaProgress } from '@/features/kana/useKanaProgress'
 import { HEAT_THRESHOLDS, heatLevel, type HeatLevel } from '@/features/stats/heat'
 import { WRITABLE_KINDS, nextLineToTrace } from '@/features/writing/progress'
@@ -104,6 +106,13 @@ export function KanaPage() {
           </div>
         </>
       )}
+      <ActionCard
+        icon="book"
+        title="Dictionnaire"
+        detail={`${ENTRIES.length.toLocaleString('fr-FR')} mots, en français ou en japonais`}
+        className={reload ? 'relative z-10 mt-3 mb-1' : 'mb-3'}
+        onClick={() => navigate('/kana/dictionnaire')}
+      />
       {reload && view === 'lignes' ? (
         <ReloadKanaLines key={script} script={script} progress={progress} />
       ) : (

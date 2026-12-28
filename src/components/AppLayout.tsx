@@ -24,7 +24,7 @@ export function AppLayout() {
   const fill =
     immersive ||
     pathname === '/home' ||
-    pathname.startsWith('/kana/') ||
+    (pathname.startsWith('/kana/') && pathname !== '/kana/dictionnaire') ||
     pathname.startsWith('/writing/') ||
     pathname.startsWith('/learn/custom/') ||
     pathname === '/learn/libre'
