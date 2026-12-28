@@ -58,6 +58,9 @@ export function KanaTile({
   } else if (selected) look = 'border-2 border-accent bg-accent-tint text-ink'
 
   const check = variant === 'done' || (selected && heat === undefined)
+  // しゃ, ティ : deux signes ne tiennent pas dans une case de 59 px à la taille d'un seul.
+  const wide = kana.length > 1
+  const size = romaji ? (wide ? 'text-[21px]' : 'text-[26px]') : wide ? 'text-2xl' : 'text-3xl'
   const Tag = onClick ? 'button' : 'span'
 
   return (
@@ -65,11 +68,11 @@ export function KanaTile({
       {...(onClick ? { type: 'button' as const, onClick, 'aria-pressed': selected } : {})}
       aria-label={label}
       style={style}
-      className={`k-tile k-tile--${heat !== undefined ? `heat-${heat}` : variant} ${selected ? 'k-tile--selected' : ''} relative grid aspect-square min-w-11 place-items-center overflow-hidden rounded-sm border-[1.5px] font-jp leading-none transition-transform ${
-        romaji ? 'pb-2.5 text-[26px]' : 'text-3xl'
+      className={`k-tile k-tile--${heat !== undefined ? `heat-${heat}` : variant} ${selected ? 'k-tile--selected' : ''} relative grid aspect-square min-w-11 place-items-center overflow-hidden rounded-sm border-[1.5px] font-jp leading-none whitespace-nowrap transition-transform ${size} ${
+        romaji ? 'pb-2.5' : ''
       } ${onClick ? 'active:scale-95' : ''} ${look} ${className}`}
     >
-      <span aria-hidden={label ? true : undefined}>{kana}</span>
+      <span aria-hidden={label ? true : undefined} className={wide ? '-tracking-[0.06em]' : undefined}>{kana}</span>
       {romaji && (
         <small className="absolute inset-x-0 bottom-[3px] text-center font-sans text-[10.5px] leading-none font-medium opacity-85">
           {romaji}
