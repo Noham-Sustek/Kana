@@ -31,7 +31,8 @@ sans tracking** : tout reste sur l'appareil.
 - **Écriture guidée** au doigt : ordre des traits animé, calque, puis de mémoire, きゃ et ティ compris. Le tracé est vérifié à la fin du
   kana ou à chaque trait, au choix.
 - **Kana** : la grille des 104 hiragana, 104 katakana et 24 katakana étendus, colorée selon la réussite ou
-  l'écriture, et une fiche par kana (tracé, résultats, kana proches, mots).
+  l'écriture, et une fiche par kana (tracé, résultats, kana proches, mots). Un **dictionnaire** de tous les mots de
+  l'application, à chercher en français, romaji, kana ou kanji, ou à parcourir par thème.
 - **Progrès** : série de jours, réussite, temps moyen, activité sur 14 jours, kana acquis et les plus ratés.
 - **Clavier romaji intégré** (AZERTY, QWERTY, QWERTZ), avec des zones de toucher qui s'adaptent à la saisie.
 - **Profils** locaux multiples, **sauvegarde** en JSON (export / import).

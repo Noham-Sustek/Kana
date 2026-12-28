@@ -8,6 +8,7 @@ import { FreeSessionPage } from '@/pages/FreeSessionPage'
 import { LearnPage } from '@/pages/LearnPage'
 import { QuizPage } from '@/pages/QuizPage'
 import { CustomGroupPage } from '@/pages/CustomGroupPage'
+import { DictionaryPage } from '@/pages/DictionaryPage'
 import { HomePage } from '@/pages/HomePage'
 import { KanaPage } from '@/pages/KanaPage'
 import { KanaDetailPage } from '@/pages/KanaDetailPage'
@@ -59,6 +60,7 @@ export function App() {
           <Route path="learn/custom/new" element={<CustomGroupPage />} />
           <Route path="learn/custom/:groupId" element={<CustomGroupPage />} />
           <Route path="kana" element={<KanaPage />} />
+          <Route path="kana/dictionnaire" element={<DictionaryPage />} />
           <Route path="kana/:kanaId" element={<KanaDetailPage />} />
           <Route
             path="writing/:kanaId"

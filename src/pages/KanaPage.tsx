@@ -1,9 +1,11 @@
 import { useNavigate, useSearchParams } from 'react-router'
+import { ActionCard } from '@/components/ActionCard'
 import { Button } from '@/components/Button'
 import { KanaGrid } from '@/components/KanaGrid'
 import { HEAT_TILE, KanaTile } from '@/components/KanaTile'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { groupGlyph, type Script } from '@/data/kana'
+import { ENTRIES } from '@/features/dictionary/dictionary'
 import { useKanaProgress } from '@/features/kana/useKanaProgress'
 import { HEAT_THRESHOLDS, heatLevel, type HeatLevel } from '@/features/stats/heat'
 import { WRITABLE_KINDS, nextLineToTrace } from '@/features/writing/progress'
@@ -58,6 +60,13 @@ export function KanaPage() {
   return (
     <div className="flex flex-col">
       <h1 className="sr-only">Kana</h1>
+      <ActionCard
+        icon="book"
+        title="Dictionnaire"
+        detail={`${ENTRIES.length.toLocaleString('fr-FR')} mots, en français ou en japonais`}
+        className="mb-3"
+        onClick={() => navigate('/kana/dictionnaire')}
+      />
       <div className="grid gap-2">
         <SegmentedControl label="Écriture" options={SCRIPT_OPTIONS} value={script} onChange={(s) => update({ script: s })} />
         <SegmentedControl label="Lentille" options={LENS_OPTIONS} value={lens} onChange={(l) => update({ lens: l })} />
