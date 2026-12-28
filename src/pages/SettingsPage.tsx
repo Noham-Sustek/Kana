@@ -156,6 +156,7 @@ export function SettingsPage() {
       <ReloadSettings
         sections={[
           { id: 'appearance', word: 'APPARENCE', title: 'Apparence', detail: 'Style, thème, vibrations, sons.', content: appearance },
+          { id: 'exercises', word: 'EXERCICES', title: 'Exercices', detail: 'Police des kana, validation du dessin, voix.', content: <ExerciseSettings /> },
           { id: 'input', word: 'SAISIE', title: 'Saisie', detail: 'Clavier pour le romaji, vérification du tracé.', content: input },
           { id: 'profiles', word: 'PROFILS', title: 'Profils', detail: 'Qui apprend sur cet appareil.', content: <ProfileSettings /> },
           { id: 'backup', word: 'SAUVEGARDE', title: 'Sauvegarde', detail: 'Exporter ou importer toute la progression.', content: backupContent },

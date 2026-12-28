@@ -79,7 +79,7 @@ export function WritingExercisePage() {
           romaji={kana.romaji[0]!}
           line={groupGlyph(group)}
           position={`${inLine + 1} / ${group.kanaIds.length}`}
-          strokeCount={strokes.length}
+          strokeCount={model.strokes.length}
           level={level}
           onLevel={changeLevel}
           onBack={goBack}
@@ -367,7 +367,7 @@ function ReloadWritingHeader({ char, romaji, line, position, strokeCount, level,
           <Icon name="chevronLeft" className="size-5" />
         </button>
         <h1 className="flex h-11 min-w-0 flex-1 items-center gap-2 bg-white pr-5 pl-3 text-[#05081f] [clip-path:polygon(0_0,100%_0,93%_100%,0_100%)]">
-          {char ? <span className="font-jp text-[28px] leading-none">{char}</span> : <span className="rl-display text-[26px]">?</span>}
+          {char ? <span className={`shrink-0 font-jp leading-none whitespace-nowrap ${char.length > 1 ? 'text-[20px]' : 'text-[28px]'}`}>{char}</span> : <span className="rl-display text-[26px]">?</span>}
           <span className="rl-cond text-[22px] font-extrabold">{romaji}</span>
           <span className="rl-cond ml-auto truncate text-[13px] font-bold">
             <span className="font-jp not-italic">{line}</span> · {position} · {strokeCount} trait{strokeCount > 1 ? 's' : ''}

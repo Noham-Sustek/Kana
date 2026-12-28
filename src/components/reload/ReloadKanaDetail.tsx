@@ -14,6 +14,7 @@ import { FAMILIES, type StageFamily } from '@/features/quiz/stages'
 import { formatResponseTime } from '@/features/quiz/summary'
 import { heatLevel } from '@/features/stats/heat'
 import { summarize } from '@/features/stats/stats'
+import { speak, useVoiceAvailable } from '@/lib/voice'
 import { writingStatus } from '@/features/writing/progress'
 
 const KanaStrokeCase = lazy(() => import('@/components/KanaStrokeCase').then((m) => ({ default: m.KanaStrokeCase })))
@@ -39,10 +40,12 @@ interface ReloadKanaDetailProps {
 export function ReloadKanaDetail({ kana, group, prev, next, counterpart, writable, onGoTo, onBack }: ReloadKanaDetailProps) {
   const navigate = useNavigate()
   const progress = useKanaProgress()
+  const canSpeak = useVoiceAvailable()
   const [replay, setReplay] = useState(0)
   const [strokesOpen, setStrokesOpen] = useState(false)
   const own = useMemo(() => progress?.answers.filter((a) => a.kanaId === kana.id) ?? [], [progress, kana.id])
-  const mastery = useMemo(() => familyMastery(buildProgress(own), kana.id), [own, kana.id])
+  const known = useMemo(() => progress?.known.filter((k) => k.kanaId === kana.id) ?? [], [progress, kana.id])
+  const mastery = useMemo(() => familyMastery(buildProgress(own, known), kana.id), [own, known, kana.id])
   const stat = progress?.perKana.get(kana.id)
   const average = summarize(own).averageResponseMs
   const writing = progress?.writing.get(kana.id) ?? 0
@@ -120,7 +123,7 @@ export function ReloadKanaDetail({ kana, group, prev, next, counterpart, writabl
                 aria-label={`${k.char}, ${k.romaji[0]}`}
                 data-tap-sound="select"
                 onClick={() => !on && navigate(`/kana/${id}`, { replace: true })}
-                className={`grid size-12 place-items-center rounded-full font-jp text-[24px] ${
+                className={`grid size-12 place-items-center rounded-full font-jp whitespace-nowrap ${k.char.length > 1 ? 'text-[17px] -tracking-[0.06em]' : 'text-[24px]'} ${
                   on
                     ? 'bg-white text-[#05081f] shadow-[0_0_0_3px_#05081f,0_0_0_5px_#5ce1ff]'
                     : `bg-[#0b1352] shadow-[inset_0_0_0_2px_rgba(255,255,255,0.14)] ${heat >= 3 ? 'text-[#5ce1ff]' : heat === 2 ? 'text-[#ffd34a]' : heat === 1 ? 'text-[#ff8fbf]' : 'text-white/60'}`
@@ -167,6 +170,7 @@ export function ReloadKanaDetail({ kana, group, prev, next, counterpart, writabl
         </div>
       </div>
 
+      <div className="relative mt-3 flex flex-wrap gap-2">
       {writable && (
         <button
           type="button"
@@ -174,19 +178,30 @@ export function ReloadKanaDetail({ kana, group, prev, next, counterpart, writabl
             setReplay((n) => n + 1)
             setStrokesOpen(true)
           }}
-          className="rl-cond relative mt-3 flex min-h-11 items-center gap-2 self-start bg-[#05081f] pr-5 pl-3 text-[16px] font-bold text-white shadow-[inset_0_0_0_2px_#5ce1ff] [clip-path:polygon(0_0,100%_0,94%_100%,0_100%)]"
+          className="rl-cond flex min-h-11 items-center gap-2 bg-[#05081f] pr-5 pl-3 text-[16px] font-bold text-white shadow-[inset_0_0_0_2px_#5ce1ff] [clip-path:polygon(0_0,100%_0,94%_100%,0_100%)]"
         >
           <Icon name="writing" className="size-4 text-[#5ce1ff]" />
           Ordre des traits
         </button>
       )}
+      {canSpeak && (
+        <button
+          type="button"
+          onClick={() => speak(kana.char)}
+          className="rl-cond flex min-h-11 items-center gap-2 bg-[#05081f] pr-5 pl-3 text-[16px] font-bold text-white shadow-[inset_0_0_0_2px_#5ce1ff] [clip-path:polygon(0_0,100%_0,94%_100%,0_100%)]"
+        >
+          <Icon name="speaker" className="size-4 text-[#5ce1ff]" />
+          Écouter
+        </button>
+      )}
+      </div>
 
       <div className="relative mt-4 bg-[rgba(8,14,60,0.9)] px-2 py-2.5">
         <span className="rl-cond mb-1.5 ml-1 block text-[11px] font-extrabold tracking-[0.06em] text-[#8fb4ff]">MOTS AVEC CE KANA</span>
         <ul className="grid grid-cols-2 gap-1">
           {words.map((w, i) => (
             <li key={w.id} className={`flex min-h-[30px] items-center gap-2 px-2 ${i % 3 === 0 ? 'bg-white/8' : ''}`}>
-              <span className="font-jp text-[16px] text-[#5ce1ff]">{w.kana}</span>
+              <span className="shrink-0 font-jp text-[16px] whitespace-nowrap text-[#5ce1ff]">{w.kana}</span>
               <span className="min-w-0 truncate text-[14px] font-semibold" title={toRomaji(w.kana, { macron: true })}>
                 {w.meaning}
               </span>

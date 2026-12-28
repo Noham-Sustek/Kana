@@ -16,10 +16,11 @@ export interface ReloadSettingsSection {
 
 const LAYOUT: Omit<ReloadMenuItem, 'id' | 'label'>[] = [
   { size: 20, angle: -8, x: 124, y: 140, color: '#ffffff' },
-  { size: 26, angle: -4, x: 168, y: 192, color: '#b9f4ff' },
+  { size: 23, angle: -4, x: 128, y: 192, color: '#b9f4ff' },
   { size: 24, angle: -6, x: 140, y: 244, color: '#8fe8ff' },
   { size: 19, angle: 3, x: 160, y: 292, color: '#3fa8ff' },
-  { size: 20, angle: -5, x: 138, y: 342, color: '#ffffff' },
+  { size: 20, angle: -5, x: 138, y: 338, color: '#ffffff' },
+  { size: 19, angle: -3, x: 156, y: 378, color: '#b9f4ff' },
 ]
 
 /** Réglages du style Reload (menu système) : les rubriques en cercle bleu sur fond blanc ;
@@ -78,7 +79,7 @@ export function ReloadSettings({ sections }: { sections: readonly ReloadSettings
         onSelect={choose}
         onActivate={choose}
         maxRight={350}
-        height={380}
+        height={400}
         keyboard={!open}
         silent
       />
@@ -88,7 +89,7 @@ export function ReloadSettings({ sections }: { sections: readonly ReloadSettings
           role="region"
           aria-label={current.title}
           key={current.id}
-          className="rl-panel-in absolute top-[392px] -left-4 z-30 max-h-[calc(100dvh-392px-150px)] w-[calc(100%+2rem)] overflow-y-auto overscroll-contain bg-[#0e1c7c] pt-3 pr-8 pb-5 pl-4 text-white shadow-[inset_0_3px_0_var(--r-red)] [clip-path:polygon(0_0,100%_0,96%_100%,0_100%)] lg:max-w-[40rem]"
+          className="rl-panel-in absolute top-[408px] -left-4 z-30 max-h-[calc(100dvh-408px-150px)] w-[calc(100%+2rem)] overflow-y-auto overscroll-contain bg-[#0e1c7c] pt-3 pr-8 pb-5 pl-4 text-white shadow-[inset_0_3px_0_var(--r-red)] [clip-path:polygon(0_0,100%_0,96%_100%,0_100%)] lg:max-w-[40rem]"
         >
           <h2 className="rl-cond mb-2 text-[24px] font-semibold text-[#4fdcff]">{current.title}</h2>
           {current.content}

@@ -20,6 +20,7 @@ interface ReloadHomeProps {
   freeLine: string
   reminder: string | null
   onStartDaily: () => void
+  onLevelTest: () => void
   onExport: () => void
   onDismissReminder: () => void
 }
@@ -63,7 +64,7 @@ const WIDE: Omit<ReloadMenuItem, 'id' | 'label'>[] = [
 
 /** Accueil du style Reload : profil, série et parcours en haut, menu de pause au centre
  *  (il remplace les onglets), kana à consolider dessous, guide de la commande choisie en bas. */
-export function ReloadHome({ home, script, onScriptChange, cta, freeLine, reminder, onStartDaily, onExport, onDismissReminder }: ReloadHomeProps) {
+export function ReloadHome({ home, script, onScriptChange, cta, freeLine, reminder, onStartDaily, onLevelTest, onExport, onDismissReminder }: ReloadHomeProps) {
   const navigate = useNavigate()
   const wide = useMediaQuery('(min-width: 1024px)')
   const [selected, setSelected] = useState(0)
@@ -84,9 +85,9 @@ export function ReloadHome({ home, script, onScriptChange, cta, freeLine, remind
       cta: 'Ouvrir',
       to: '/learn',
     },
-    { id: 'kana', label: 'KANA', title: 'Kana', detail: 'Les lignes et le tableau des kana. Chaque kana ouvre sa fiche.', cta: 'Ouvrir', to: '/kana' },
+    { id: 'kana', label: 'KANA', title: 'Kana', detail: 'Les lignes et le tableau des kana. Chaque kana ouvre sa fiche. Et le dictionnaire.', cta: 'Ouvrir', to: '/kana' },
     { id: 'progress', label: 'PROGRÈS', title: 'Progrès', detail: 'Série, réussite, activité, kana les plus ratés.', cta: 'Voir', to: '/progress' },
-    { id: 'settings', label: 'RÉGLAGES', title: 'Réglages', detail: 'Apparence, saisie, profils, sauvegarde.', cta: 'Ouvrir', to: '/settings' },
+    { id: 'settings', label: 'RÉGLAGES', title: 'Réglages', detail: 'Apparence, exercices, saisie, profils, sauvegarde.', cta: 'Ouvrir', to: '/settings' },
   ]
   const layout = wide ? WIDE : PHONE
   const items: ReloadMenuItem[] = entries.map((e, i) => ({
@@ -189,8 +190,8 @@ export function ReloadHome({ home, script, onScriptChange, cta, freeLine, remind
                 )
               })}
             </div>
-            <span>
-              {path.doneCount} ligne{path.doneCount > 1 ? 's' : ''} sur {path.total}
+            <span className="whitespace-nowrap">
+              {path.doneCount}/{path.total} lignes
             </span>
           </div>
           <ul className="rl-stagger mt-1.5 flex gap-[3px]">
@@ -231,6 +232,16 @@ export function ReloadHome({ home, script, onScriptChange, cta, freeLine, remind
             </strong>{' '}
             <SegmentText line={path.detail} />
           </p>
+          {home.canPlace && (
+            <button
+              type="button"
+              onClick={onLevelTest}
+              data-tap-sound="launch"
+              className="-mb-2 flex min-h-11 items-center text-[13px] font-semibold text-[#9af4ff] underline"
+            >
+              Déjà des kana en tête ? Test de niveau
+            </button>
+          )}
         </section>
       </div>
 
@@ -263,7 +274,7 @@ export function ReloadHome({ home, script, onScriptChange, cta, freeLine, remind
                       aria-label={`${kana.char}, ${kana.romaji[0]}, réussite récente ${pct} %. Ouvrir la fiche`}
                       className="flex h-[52px] items-center gap-1.5 bg-[#05081f] pr-1.5 pl-1 [clip-path:polygon(8%_0,100%_0,92%_100%,0_100%)] active:bg-white active:text-[#05081f]"
                     >
-                      <span className="grid size-[34px] shrink-0 place-items-center bg-white font-jp text-[21px] text-[#05081f] [clip-path:polygon(10%_0,100%_0,90%_100%,0_100%)]">
+                      <span className={`grid size-[34px] shrink-0 place-items-center bg-white font-jp whitespace-nowrap text-[#05081f] ${kana.char.length > 1 ? 'text-[14px] -tracking-[0.06em]' : 'text-[21px]'} [clip-path:polygon(10%_0,100%_0,90%_100%,0_100%)]`}>
                         {kana.char}
                       </span>
                       <span className="flex min-w-0 flex-col gap-[3px]">

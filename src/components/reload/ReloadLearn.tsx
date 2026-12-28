@@ -15,6 +15,7 @@ import {
 } from '@/features/learn/learn'
 import { useLearnHub } from '@/features/learn/useLearnHub'
 import { AUTO_STAGES } from '@/features/quiz/auto'
+import { duelDetail } from '@/features/quiz/duels'
 import { generateQuestions, sentencesForPool, wordsForPool } from '@/features/quiz/questions'
 import { stagePresentation } from '@/features/quiz/stages'
 import type { StageId } from '@/features/quiz/types'
@@ -64,6 +65,7 @@ export function ReloadLearn() {
   const record = useChronoSettingsStore((s) => bestChronoScore(s.best, profileId))
   const start = useQuizSessionStore((s) => s.start)
   const startAuto = useQuizSessionStore((s) => s.startAuto)
+  const startDuel = useQuizSessionStore((s) => s.startDuel)
   const [tab, setTab] = useState(0)
   const [sel, setSel] = useState(0)
 
@@ -76,17 +78,29 @@ export function ReloadLearn() {
     const reason = unavailableReason({
       stage,
       poolSize: pool.length,
-      wordCount: isWordStage(stage) ? wordsForPool(pool).length : 0,
+      wordCount: isWordStage(stage) ? wordsForPool(pool, settings.wordThemes).length : 0,
       sentenceCount: isSentenceStage(stage) ? sentencesForPool(pool, settings.sentenceFilter, settings.sentenceSources).length : 0,
       sentenceFilter: settings.sentenceFilter,
       sentenceSources: settings.sentenceSources,
+      wordThemes: settings.wordThemes,
       questionCount: settings.questionCount,
     })
     if (reason) {
       navigate('/learn/libre')
       return
     }
-    start(generateQuestions(stage, pool, settings.questionCount, Math.random, settings.sentenceFilter, settings.sentenceSources), options)
+    start(
+      generateQuestions(
+        stage,
+        pool,
+        settings.questionCount,
+        Math.random,
+        settings.sentenceFilter,
+        settings.sentenceSources,
+        settings.wordThemes,
+      ),
+      options,
+    )
     navigate('/learn/quiz', { state: { from: '/learn' } })
   }
 
@@ -97,6 +111,15 @@ export function ReloadLearn() {
       script: getKana(due[0]!)!.script,
       kanaIds: due,
       stages: AUTO_STAGES,
+      questionCount: settings.questionCount,
+      options,
+    })
+    navigate('/learn/quiz', { state: { from: '/learn' } })
+  }
+
+  const duel = async () => {
+    await startDuel({
+      script: settings.autoScript === 'katakana' ? 'katakana' : 'hiragana',
       questionCount: settings.questionCount,
       options,
     })
@@ -122,6 +145,17 @@ export function ReloadLearn() {
   }
 
   let rows: Row[] = current.stages.map(stageRow)
+  if (current.id === 'recognize') {
+    rows.push({
+      id: 'duel',
+      name: 'Duels',
+      tag: { label: 'Jumeaux', look: 'filled' },
+      detail: hub ? `${duelDetail(hub.duels)}.` : '',
+      cta: 'Lancer',
+      run: () => void duel(),
+      disabled: !hub,
+    })
+  }
   if (current.id === 'write') {
     rows.push({
       id: 'chain',

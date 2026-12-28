@@ -67,6 +67,7 @@ export function HomePage() {
         reminder={reminder}
         onScriptChange={setScript}
         onStartDaily={startDaily}
+        onLevelTest={() => void startLevelTest()}
         onExport={() => void downloadBackup()}
         onDismissReminder={() => dismissReminder(Date.now())}
       />

@@ -1026,3 +1026,8 @@
   border: 0;
   background: transparent;
 }
+
+/* Dictionnaire : les mots défilent sous la barre de recherche, elle doit rester opaque. */
+:root[data-ui='reload'] .k-searchbar.sticky.bg-paper {
+  background: #0b1352;
+}

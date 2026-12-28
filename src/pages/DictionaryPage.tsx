@@ -56,7 +56,7 @@ export function DictionaryPage() {
         <h1 className="font-serif text-[22px] leading-tight font-medium">Dictionnaire</h1>
       </header>
 
-      <div className="sticky -top-4 z-10 -mx-4 bg-paper px-4 pt-3 pb-2">
+      <div className="k-searchbar sticky -top-4 z-10 -mx-4 bg-paper px-4 pt-3 pb-2">
         <form
           role="search"
           className="relative"
